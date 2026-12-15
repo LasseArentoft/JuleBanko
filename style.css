@@ -67,7 +67,7 @@ button { cursor: pointer; touch-action: manipulation; }
   box-shadow: 0 6px 20px rgba(0,0,0,.18);
 }
 h2 { margin: 0 0 12px; font-size: 20px; font-weight: 800; }
-h3 { margin: 18px 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+h3 { margin: 14px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 .hint { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
 
 /* Buttons */
@@ -174,32 +174,33 @@ tfoot td { font-weight: 800; border-top: 2px solid #d9ceb7; }
 .tab.active { background: var(--panel); color: var(--ink); box-shadow: inset 0 -4px 0 var(--pc); }
 .tab.active .pts { color: #fff; }
 
-.entry { background: var(--panel); border-radius: var(--radius); padding: 16px; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+.entry { background: var(--panel); border-radius: var(--radius); padding: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
 .entry-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .entry-head h2 { margin: 0; font-size: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entry-score { text-align: right; line-height: 1; }
-.entry-score span { font-family: "Lilita One", sans-serif; font-size: 44px; display: block; }
+.entry-score span { font-family: "Lilita One", sans-serif; font-size: 40px; display: block; }
 .entry-score small { font-size: 12px; color: var(--muted); }
-.breakdown { min-height: 1.4em; margin: 6px 0 12px; font-size: 14px; color: var(--muted); }
+.breakdown { min-height: 1.4em; margin: 4px 0 10px; font-size: 14px; color: var(--muted); }
 .breakdown b { color: var(--green); }
 
 .bust-btn {
-  width: 100%; min-height: 50px; border: 2px dashed #e3b4b8; border-radius: 12px;
+  width: 100%; min-height: 44px; border: 2px dashed #e3b4b8; border-radius: 12px;
   background: #fff5f5; color: var(--red); font-weight: 800; font-size: 16px;
 }
 .bust-btn[aria-pressed="true"] { background: var(--red); color: #fff; border-style: solid; border-color: var(--red); }
 #cardArea.disabled { opacity: .3; pointer-events: none; }
 
 .num-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-.mod-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mod-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+/* Højden følger skærmen, så alle kort kan ses uden at scrolle – også på små telefoner */
 .card {
-  position: relative; aspect-ratio: 5 / 6; min-height: 56px;
+  position: relative; height: clamp(44px, 7.4dvh, 64px); min-width: 0; padding: 0;
   border: 0; border-radius: 12px; background: #fff;
   box-shadow: inset 0 0 0 2px #e4dccb, 0 2px 0 #e4dccb;
   font-family: "Lilita One", sans-serif; font-size: clamp(22px, 7vw, 32px); color: var(--cc, var(--ink));
   transition: transform .08s ease;
 }
-.mod-grid .card { aspect-ratio: auto; min-height: 56px; font-size: 24px; }
+.mod-grid .card { font-size: clamp(17px, 5vw, 24px); }
 .card[aria-pressed="true"] {
   background: var(--cc, var(--ink)); color: #fff;
   box-shadow: 0 3px 0 rgba(0,0,0,.25);
@@ -231,7 +232,48 @@ tfoot td { font-weight: 800; border-top: 2px solid #d9ceb7; }
   .view { padding-top: 24px; }
   .sheet { margin: auto; border-radius: 20px; }
   .num-grid { grid-template-columns: repeat(7, 1fr); }
-  .mod-grid { grid-template-columns: repeat(6, 1fr); }
+}
+
+/* Lave skærme (fx iPhone SE): stram lidt op */
+@media (max-height: 620px) {
+  .topbar { padding-top: calc(6px + env(safe-area-inset-top, 0px)); padding-bottom: 6px; }
+  .logo { font-size: 24px; }
+  .icon-btn { width: 40px; height: 40px; }
+  .view { padding-top: 8px; }
+  .player-tabs { padding-bottom: 8px; }
+  .tab { min-height: 40px; }
+  .entry h3 { display: none; }
+  #modGrid { margin-top: 10px; }
+  .num-grid { gap: 6px; }
+  .entry-score span { font-size: 34px; }
+}
+
+/* Telefon på langs: info til venstre, kort til højre */
+@media (orientation: landscape) and (max-height: 500px) {
+  .topbar { padding: 4px max(16px, env(safe-area-inset-left, 0px)) 4px; }
+  .logo { font-size: 20px; }
+  .icon-btn { width: 36px; height: 36px; font-size: 20px; }
+  .view { max-width: 920px; padding-top: 8px; }
+  .action-bar { padding-top: 8px; padding-bottom: calc(8px + var(--safe-b)); }
+  .btn-big { min-height: 48px; }
+  .entry { display: grid; grid-template-columns: minmax(180px, 32%) 1fr; column-gap: 16px; align-items: start; }
+  .entry-head, .breakdown, .bust-btn { grid-column: 1; }
+  #cardArea { grid-column: 2; grid-row: 1 / span 3; }
+  .entry h3 { display: none; }
+  .num-grid { grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  #modGrid { margin-top: 6px; }
+  .card { height: clamp(34px, 11dvh, 52px); font-size: 24px; }
+  .num-grid { gap: 5px; }
+  #modGrid { gap: 5px; margin-top: 5px; }
+  .entry { padding: 10px 14px; }
+  .entry-score span { font-size: 30px; }
+  .entry-head h2 { font-size: 19px; }
+  .breakdown { margin: 2px 0 6px; font-size: 13px; }
+  .player-tabs { padding-bottom: 6px; }
+  .tab { min-height: 36px; padding: 4px 12px; }
+  .action-bar { padding-top: 6px; background: linear-gradient(to top, var(--bg) 85%, transparent); }
+  .btn-big, .action-bar .btn { min-height: 44px; }
+  .scoreboard { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

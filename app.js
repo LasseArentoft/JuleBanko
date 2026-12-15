@@ -25,6 +25,7 @@
   }
 
   // ---------- Pointberegning ----------
+  function isTouched(e) { return !!(e && (e.bust || e.nums.length || e.mods.length || e.x2)); }
   function emptyEntry() { return { nums: [], mods: [], x2: false, bust: false }; }
 
   function points(e) {
@@ -84,6 +85,7 @@
     if (state.phase === "setup") renderSetup();
     else if (state.phase === "round" && state.draft) renderRound();
     else renderBoard();
+    if (typeof keepAwake === "function") keepAwake();
   }
 
   // ---------- Opsætning ----------
@@ -224,6 +226,7 @@
     });
     state.draft = { editIndex, current: 0, entries };
     state.phase = "round";
+    enterRoundHistory();
     save(); render();
   }
 
@@ -242,7 +245,7 @@
     // Spiller-faner
     $("playerTabs").innerHTML = state.players.map((q, i) => {
       const qe = d.entries[q.id];
-      const touched = qe.bust || qe.nums.length || qe.mods.length || qe.x2;
+      const touched = isTouched(qe);
       const cls = [i === d.current ? "active" : "", touched ? "done" : "", qe.bust ? "is-bust" : ""].join(" ");
       return `<button class="tab ${cls}" data-i="${i}" style="--pc:${colorOf(q)}">${esc(q.name)}<span class="pts">${qe.bust ? "💥" : points(qe)}</span></button>`;
     }).join("");
@@ -321,6 +324,19 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
+    // Er der spillere uden kort? Så spørg, før runden gemmes.
+    const missing = state.players.filter(p => !isTouched(d.entries[p.id]));
+    if (missing.length) {
+      const names = missing.map(p => p.name);
+      const list = names.length > 1 ? names.slice(0, -1).join(", ") + " og " + names[names.length - 1] : names[0];
+      const msg = `${list} har ingen kort tastet ind.\n\nGem alligevel med 0 point?`;
+      if (!confirm(msg)) {
+        d.current = state.players.indexOf(missing[0]);
+        save(); renderRound();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+    }
     // Gem runden
     const round = {};
     state.players.forEach(p => (round[p.id] = d.entries[p.id]));
@@ -328,18 +344,58 @@
     else state.rounds.push(round);
     state.draft = null;
     state.phase = "board";
+    leaveRoundHistory();
     save(); render();
     if (winnerInfo()) vibrate([60, 60, 120]);
   });
 
-  $("cancelRoundBtn").addEventListener("click", () => {
+  // Returnerer true, hvis runden blev annulleret.
+  function cancelRound() {
     const d = state.draft;
-    const touched = Object.values(d.entries).some(e => e.bust || e.nums.length || e.mods.length || e.x2);
-    if (d.editIndex == null && touched && !confirm("Vil du kassere det, du har tastet i denne runde?")) return;
+    if (!d) return true;
+    const touched = Object.values(d.entries).some(isTouched);
+    if (d.editIndex == null && touched && !confirm("Vil du kassere det, du har tastet i denne runde?")) return false;
     state.draft = null;
     state.phase = "board";
     save(); render();
+    return true;
+  }
+
+  $("cancelRoundBtn").addEventListener("click", () => {
+    if (cancelRound()) leaveRoundHistory();
   });
+
+  // ---------- Tilbage-knap (Android/browser) ----------
+  // Når man taster en runde, ligger der et ekstra trin i browserens historik,
+  // så "tilbage" fører til stillingen i stedet for at lukke siden.
+  let ignorePop = false;
+  function enterRoundHistory() {
+    if (!(history.state && history.state.flip7Round)) history.pushState({ flip7Round: true }, "");
+  }
+  function leaveRoundHistory() {
+    if (history.state && history.state.flip7Round) { ignorePop = true; history.back(); }
+  }
+  window.addEventListener("popstate", () => {
+    if (ignorePop) { ignorePop = false; return; }
+    if (state.phase === "round" && !cancelRound()) history.pushState({ flip7Round: true }, "");
+  });
+
+  // ---------- Hold skærmen tændt ----------
+  let wakeLock = null;
+  async function keepAwake() {
+    if (!("wakeLock" in navigator)) return;
+    if (state.phase === "setup") {
+      if (wakeLock) { try { await wakeLock.release(); } catch (e) {} wakeLock = null; }
+      return;
+    }
+    if (wakeLock || document.visibilityState !== "visible") return;
+    try {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", () => { wakeLock = null; });
+    } catch (e) { wakeLock = null; }
+  }
+  document.addEventListener("visibilitychange", keepAwake);
+  document.addEventListener("pointerdown", keepAwake, { passive: true });
 
   // ---------- Menu ----------
   const menu = $("menuDialog");
@@ -382,5 +438,6 @@
   document.querySelectorAll("dialog").forEach(dlg =>
     dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); }));
 
+  if (state.phase === "round" && state.draft) enterRoundHistory();
   render();
 })();
