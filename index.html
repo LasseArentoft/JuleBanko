@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div id="bg" aria-hidden="true"></div>
   <header class="topbar">
     <h1 class="logo">Flip <span>7</span></h1>
     <div class="topbar-info" id="roundInfo"></div>
@@ -59,6 +60,7 @@
     </section>
 
     <div class="action-bar">
+      <button id="allBustBtn" class="btn btn-bust">💥 Alle bust</button>
       <button id="newRoundBtn" class="btn btn-primary btn-big">Indtast runde 1</button>
     </div>
   </main>
@@ -74,7 +76,7 @@
       </div>
       <p class="breakdown" id="entryBreakdown"></p>
 
-      <button id="bustBtn" class="bust-btn" aria-pressed="false">💥 Sprang – 0 point</button>
+      <button id="bustBtn" class="bust-btn" aria-pressed="false">💥 Bust – 0 point</button>
 
       <div id="cardArea">
         <h3>Nummerkort</h3>
@@ -110,12 +112,15 @@
         <li>Har du <b>x2</b>, fordobles summen af nummerkortene.</li>
         <li>Læg <b>+2 til +10</b> kortene til.</li>
         <li><b>Flip 7</b> (7 forskellige nummerkort) giver <b>+15</b>.</li>
-        <li>Sprang du, får du <b>0 point</b> i runden.</li>
+        <li>Buster du (to ens nummerkort), får du <b>0 point</b> i runden.</li>
       </ol>
       <p class="hint">Spillet slutter efter den runde, hvor nogen når målet. Flest point vinder.</p>
       <button value="close" class="btn btn-primary btn-block">OK</button>
     </form>
   </dialog>
+
+  <div id="toast" class="toast" role="status" hidden><span id="toastText"></span><button id="toastUndo" type="button">Fortryd</button></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
 
   <script src="app.js"></script>
 </body>

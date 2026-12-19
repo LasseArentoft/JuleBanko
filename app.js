@@ -36,10 +36,11 @@
     if (e.nums.length === 7) sum += 15;       // Flip 7-bonus til sidst
     return sum;
   }
+  function isAllBust(r) { return !!r && state.players.every(p => r[p.id] && r[p.id].bust); }
   function isFlip7(e) { return e && !e.bust && e.nums.length === 7; }
 
   function breakdown(e) {
-    if (e.bust) return "Sprang – ingen point i denne runde.";
+    if (e.bust) return "Bust – ingen point i denne runde.";
     if (!e.nums.length && !e.mods.length && !e.x2) return "Tryk på de kort, spilleren har foran sig.";
     const parts = [];
     const sum = e.nums.reduce((a, b) => a + b, 0);
@@ -156,7 +157,8 @@
       const e = last && last[p.id];
       let lastTxt = "Ingen runder endnu", cls = "";
       if (e) {
-        if (e.bust) { lastTxt = "Sidste runde: sprang 💥"; cls = "bust"; }
+        if (isAllBust(last)) { lastTxt = "Sidste runde: alle bust 💥"; cls = "bust"; }
+        else if (e.bust) { lastTxt = "Sidste runde: bust 💥"; cls = "bust"; }
         else if (isFlip7(e)) { lastTxt = `Sidste runde: +${points(e)} · Flip 7! 🎉`; cls = "flip7"; }
         else lastTxt = `Sidste runde: +${points(e)}`;
       }
@@ -181,9 +183,11 @@
       const names = win.winners.map(p => esc(p.name)).join(" og ");
       banner.innerHTML = `<span class="trophy">🏆</span>${win.winners.length > 1 ? "Uafgjort!" : "Vinderen er"}<strong>${names}</strong>med ${win.score} point`;
       banner.hidden = false;
+      $("allBustBtn").hidden = true;
       $("newRoundBtn").textContent = "Spil igen";
     } else {
       banner.hidden = true;
+      $("allBustBtn").hidden = false;
       $("newRoundBtn").textContent = `Indtast runde ${n + 1}`;
     }
 
@@ -196,7 +200,7 @@
     panel.hidden = false;
     const ps = state.players;
     const head = `<thead><tr><th>Runde</th>${ps.map(p => `<th style="color:${colorOf(p)}">${esc(p.name)}</th>`).join("")}</tr></thead>`;
-    const body = state.rounds.map((r, i) => `<tr data-round="${i}"><td>${i + 1}</td>${ps.map(p => {
+    const body = state.rounds.map((r, i) => `<tr data-round="${i}"${isAllBust(r) ? ' class="all-bust"' : ""}><td>${i + 1}${isAllBust(r) ? " 💥" : ""}</td>${ps.map(p => {
       const e = r[p.id];
       if (!e) return "<td>–</td>";
       if (e.bust) return `<td class="bust">💥</td>`;
@@ -396,6 +400,243 @@
   }
   document.addEventListener("visibilitychange", keepAwake);
   document.addEventListener("pointerdown", keepAwake, { passive: true });
+
+  // ---------- Alle bust ----------
+  let toastTimer = null;
+  let busy = false;
+
+  $("allBustBtn").addEventListener("click", () => {
+    if (busy || winnerInfo()) return;
+    busy = true;
+    const roundNo = state.rounds.length + 1;
+    vibrate([90, 40, 140]);
+    playGlassSound();
+    shatter(() => {
+      // Registrér runden, mens ruden hænger i stumper – så ses stillingen, når skårene falder.
+      const round = {};
+      state.players.forEach(p => (round[p.id] = { nums: [], mods: [], x2: false, bust: true }));
+      state.rounds.push(round);
+      state.draft = null;
+      state.phase = "board";
+      save(); render();
+    }, () => {
+      busy = false;
+      showToast(`Runde ${roundNo}: alle bust 💥`, () => {
+        if (state.rounds.length === roundNo && isAllBust(state.rounds[roundNo - 1])) {
+          state.rounds.pop(); save(); render();
+        }
+      });
+    });
+  });
+
+  function showToast(text, onUndo) {
+    const t = $("toast");
+    $("toastText").textContent = text;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    $("toastUndo").onclick = () => { t.hidden = true; clearTimeout(toastTimer); onUndo(); };
+    toastTimer = setTimeout(() => { t.hidden = true; }, 6000);
+  }
+
+  // ---------- Effekt: ruden knuses ----------
+  function shatter(onCracked, onDone) {
+    const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const cv = $("fx");
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = innerWidth, H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cv.classList.add("on");
+
+    const ix = W * (0.4 + Math.random() * 0.2), iy = H * (0.36 + Math.random() * 0.12);
+    const maxR = Math.hypot(Math.max(ix, W - ix), Math.max(iy, H - iy)) * 1.15;
+
+    // Revner: eger ud fra slagpunktet og ringe imellem dem
+    const N = 14 + Math.floor(Math.random() * 5);
+    const angles = [];
+    for (let i = 0; i < N; i++) angles.push((i + 0.15 + Math.random() * 0.7) / N * Math.PI * 2);
+    const ringBase = [0, 0.06, 0.16, 0.3, 0.5, 0.75, 1.0];
+    const pts = angles.map(a => ringBase.map((r, k) => {
+      const j = k === 0 ? 0 : (k === ringBase.length - 1 ? 0 : (Math.random() - 0.5) * 0.08);
+      const rr = (r + j) * maxR;
+      const aj = a + (k ? (Math.random() - 0.5) * 0.12 : 0);
+      return [ix + Math.cos(aj) * rr, iy + Math.sin(aj) * rr];
+    }));
+
+    const shards = [];
+    for (let i = 0; i < N; i++) {
+      const A = pts[i], B = pts[(i + 1) % N];
+      for (let k = 0; k < ringBase.length - 1; k++) {
+        const poly = [A[k], B[k], B[k + 1], A[k + 1]];
+        const cx = poly.reduce((s, p) => s + p[0], 0) / 4, cy = poly.reduce((s, p) => s + p[1], 0) / 4;
+        const dx = cx - ix, dy = cy - iy, d = Math.hypot(dx, dy) || 1;
+        const sp = 120 + Math.random() * 260;
+        shards.push({
+          poly: poly.map(p => [p[0] - cx, p[1] - cy]), cx, cy,
+          vx: dx / d * sp + (Math.random() - 0.5) * 120,
+          vy: dy / d * sp * 0.6 - 150 - Math.random() * 250,
+          rot: 0, vr: (Math.random() - 0.5) * 9,
+          delay: k * 0.045 + Math.random() * 0.08,
+          shine: Math.random()
+        });
+      }
+    }
+
+    document.body.classList.remove("shake"); void document.body.offsetWidth;
+    document.body.classList.add("shake");
+    setTimeout(() => document.body.classList.remove("shake"), 500);
+
+    const T_CRACK = reduce ? 0 : 0.22, T_HOLD = reduce ? 0.5 : 0.55, T_END = reduce ? 1.1 : 2.3;
+    let cracked = false, start = null;
+
+    function drawPoly(s, x, y, rot, alpha) {
+      ctx.save();
+      ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      s.poly.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+      ctx.closePath();
+      ctx.fillStyle = s.shine > 0.8 ? "rgba(235,245,255,0.42)" : "rgba(190,220,255,0.22)";
+      ctx.fill();
+      ctx.lineWidth = 1.6; ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawText(t) {
+      // "ALLE BUST!" springer frem og forsvinder igen
+      const appear = Math.min(1, Math.max(0, (t - 0.12) / 0.25));
+      const fade = t > T_END - 0.5 ? Math.max(0, (T_END - t) / 0.5) : 1;
+      if (appear <= 0 || fade <= 0) return;
+      const ease = 1 - Math.pow(1 - appear, 3);
+      const scale = 0.4 + ease * 0.6 + Math.sin(appear * Math.PI) * 0.18;
+      ctx.font = `100px "Lilita One", system-ui, sans-serif`;
+      const w100 = ctx.measureText("ALLE BUST!").width || 520;
+      const size = Math.min(84, 100 * (W * 0.78) / (w100 * 1.2)); // plads til at "poppe" uden at blive skåret af
+      ctx.save();
+      ctx.globalAlpha = fade;
+      ctx.translate(W / 2, iy); ctx.rotate(-0.08); ctx.scale(scale, scale);
+      ctx.font = `${size}px "Lilita One", system-ui, sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = size * 0.18; ctx.strokeStyle = "#1b1b2f"; ctx.strokeText("ALLE BUST!", 0, 0);
+      ctx.fillStyle = "#ff4d5a"; ctx.fillText("ALLE BUST!", 0, 0);
+      ctx.restore();
+    }
+
+    function frame(ts) {
+      if (start === null) start = ts;
+      const t = (ts - start) / 1000;
+      ctx.clearRect(0, 0, W, H);
+
+      // Hvidt glimt ved slaget
+      if (t < 0.25) { ctx.fillStyle = `rgba(255,255,255,${0.55 * (1 - t / 0.25)})`; ctx.fillRect(0, 0, W, H); }
+
+      if (t < T_HOLD) {
+        // Revnerne løber ud fra slagpunktet
+        const grow = T_CRACK ? Math.min(1, t / T_CRACK) : 1;
+        const R = maxR * (1 - Math.pow(1 - grow, 2));
+        ctx.save();
+        ctx.fillStyle = "rgba(200,225,255,0.10)"; ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = "rgba(255,255,255,0.95)"; ctx.lineCap = "round";
+        for (let i = 0; i < N; i++) {
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(ix, iy);
+          for (let k = 1; k < ringBase.length; k++) {
+            const p = pts[i][k], d = Math.hypot(p[0] - ix, p[1] - iy);
+            if (d > R) { const q = pts[i][k - 1], dq = Math.hypot(q[0] - ix, q[1] - iy), f = (R - dq) / (d - dq); ctx.lineTo(q[0] + (p[0] - q[0]) * f, q[1] + (p[1] - q[1]) * f); break; }
+            ctx.lineTo(p[0], p[1]);
+          }
+          ctx.stroke();
+          ctx.lineWidth = 1.3;
+          for (let k = 1; k < ringBase.length - 1; k++) {
+            const a = pts[i][k], b = pts[(i + 1) % N][k];
+            if (Math.hypot(a[0] - ix, a[1] - iy) > R) break;
+            ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+          }
+        }
+        // Lille knusningspunkt i midten
+        ctx.fillStyle = "rgba(255,255,255,0.9)";
+        ctx.beginPath(); ctx.arc(ix, iy, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else {
+        if (!cracked) { cracked = true; onCracked(); }
+        // Skårene falder
+        const tf = t - T_HOLD;
+        for (const s of shards) {
+          const u = Math.max(0, tf - s.delay);
+          const x = s.cx + s.vx * u;
+          const y = s.cy + s.vy * u + 0.5 * 2600 * u * u;
+          const a = Math.max(0, 1 - u / 1.3);
+          if (a <= 0 || y > H + 300) continue;
+          drawPoly(s, x, y, s.vr * u, reduce ? Math.max(0, 1 - tf / 0.4) : a);
+        }
+      }
+      drawText(t);
+
+      if (t < T_END) requestAnimationFrame(frame);
+      else { ctx.clearRect(0, 0, W, H); cv.classList.remove("on"); onDone(); }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- Lyd: glas der splintres ----------
+  let audioCtx = null;
+  function playGlassSound() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = audioCtx || new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const ac = audioCtx, now = ac.currentTime;
+      const master = ac.createGain(); master.gain.value = 0.55; master.connect(ac.destination);
+
+      // Knas: filtreret støj
+      const len = Math.floor(ac.sampleRate * 0.9);
+      const buf = ac.createBuffer(1, len, ac.sampleRate), data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+      const noise = ac.createBufferSource(); noise.buffer = buf;
+      const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2200;
+      const ng = ac.createGain();
+      ng.gain.setValueAtTime(0.0001, now); ng.gain.exponentialRampToValueAtTime(0.9, now + 0.008);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+      noise.connect(hp).connect(ng).connect(master); noise.start(now);
+
+      // Dump bump
+      const o = ac.createOscillator(), og = ac.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(140, now); o.frequency.exponentialRampToValueAtTime(50, now + 0.18);
+      og.gain.setValueAtTime(0.6, now); og.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+      o.connect(og).connect(master); o.start(now); o.stop(now + 0.25);
+
+      // Klirrende skår
+      for (let i = 0; i < 18; i++) {
+        const t0 = now + 0.04 + Math.random() * (i < 8 ? 0.25 : 0.9);
+        const osc = ac.createOscillator(), g = ac.createGain();
+        osc.type = "triangle"; osc.frequency.value = 2400 + Math.random() * 4800;
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.06 + Math.random() * 0.06, t0 + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.08 + Math.random() * 0.18);
+        osc.connect(g).connect(master); osc.start(t0); osc.stop(t0 + 0.3);
+      }
+    } catch (e) {}
+  }
+
+  // ---------- Baggrund: svævende kort ----------
+  (function buildBackground() {
+    const bg = $("bg");
+    if (!bg) return;
+    const labels = ["7", "12", "3", "×2", "0", "9", "+10", "5", "11", "1", "+4", "8", "6", "10"];
+    bg.innerHTML = labels.map((l, i) => {
+      const w = 54 + Math.round(Math.random() * 60);
+      const d = 26 + Math.random() * 22;
+      const style = [
+        `--x:${Math.round((i / labels.length) * 92 + Math.random() * 6 - 4)}%`,
+        `--w:${w}px`, `--d:${d.toFixed(1)}s`, `--delay:${(-Math.random() * d).toFixed(1)}s`,
+        `--r0:${Math.round(Math.random() * 60 - 30)}deg`, `--r1:${Math.round(Math.random() * 120 - 60)}deg`,
+        `--o:${(0.16 + Math.random() * 0.16).toFixed(2)}`, `--y:${Math.round(Math.random() * 90)}%`,
+        `--c:${NUM_COLORS[i % NUM_COLORS.length]}`
+      ].join(";");
+      return `<div class="bg-card" style="${style}">${l}</div>`;
+    }).join("");
+  })();
 
   // ---------- Menu ----------
   const menu = $("menuDialog");
