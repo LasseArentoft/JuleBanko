@@ -78,7 +78,7 @@
 
   function show(view) {
     ["setupView", "boardView", "roundView"].forEach(v => ($(v).hidden = v !== view));
-    $("menuBtn").hidden = view === "setupView";
+    $("menuBtn").hidden = false;
     window.scrollTo(0, 0);
   }
 
@@ -642,6 +642,9 @@
   const menu = $("menuDialog");
   $("menuBtn").addEventListener("click", () => {
     $("undoRoundBtn").disabled = !state.rounds.length || state.phase === "round";
+    // Under opsætningen giver kun reglerne mening
+    const inSetup = state.phase === "setup";
+    ["undoRoundBtn", "rematchBtn", "newGameBtn"].forEach(id => ($(id).hidden = inSetup));
     menu.showModal();
   });
 

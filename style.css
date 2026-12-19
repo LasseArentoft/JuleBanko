@@ -356,3 +356,26 @@ tr.all-bust td { color: var(--red); }
   .bg-card { bottom: var(--y); transform: rotate(var(--r0)); }
   .shake { animation: none; }
 }
+
+
+/* ---------- Regler ---------- */
+.rules-sheet { max-height: 88dvh; }
+.rules-sheet .sheet-inner { max-height: 88dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-top: 0; }
+.rules-head {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 0 10px; background: var(--panel);
+}
+.rules-head h2 { margin: 0; }
+.icon-close { width: 40px; height: 40px; border: 0; border-radius: 10px; background: #f1ebdd; font-size: 18px; }
+.rule { border-top: 1px solid #eee4d2; }
+.rule summary {
+  list-style: none; cursor: pointer; padding: 14px 4px; font-size: 17px; font-weight: 800;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px;
+}
+.rule summary::-webkit-details-marker { display: none; }
+.rule summary::after { content: "›"; font-size: 22px; color: var(--muted); transition: transform .2s; }
+.rule[open] summary::after { transform: rotate(90deg); }
+.rule p, .rule ul, .rule ol { margin: 0 4px 12px; line-height: 1.55; font-size: 16px; }
+.rule ul, .rule ol { padding-left: 22px; }
+.rule li { margin-bottom: 6px; }
+.rule .example { background: #f6efe0; padding: 10px 12px; border-radius: 10px; }

@@ -99,23 +99,96 @@
       <button type="button" class="btn btn-block" id="undoRoundBtn">↩︎ Fortryd sidste runde</button>
       <button type="button" class="btn btn-block" id="rematchBtn">🔁 Nyt spil, samme spillere</button>
       <button type="button" class="btn btn-block" id="newGameBtn">✨ Nyt spil, nye spillere</button>
-      <button type="button" class="btn btn-block" id="rulesBtn">📖 Sådan tælles point</button>
+      <button type="button" class="btn btn-block" id="rulesBtn">📖 Regler</button>
       <button value="close" class="btn btn-ghost btn-block">Luk</button>
     </form>
   </dialog>
 
-  <dialog id="rulesDialog" class="sheet">
+  <dialog id="rulesDialog" class="sheet rules-sheet">
     <form method="dialog" class="sheet-inner">
-      <h2>Sådan tælles point</h2>
-      <ol class="rules">
-        <li>Læg nummerkortene sammen.</li>
-        <li>Har du <b>x2</b>, fordobles summen af nummerkortene.</li>
-        <li>Læg <b>+2 til +10</b> kortene til.</li>
-        <li><b>Flip 7</b> (7 forskellige nummerkort) giver <b>+15</b>.</li>
-        <li>Buster du (to ens nummerkort), får du <b>0 point</b> i runden.</li>
-      </ol>
-      <p class="hint">Spillet slutter efter den runde, hvor nogen når målet. Flest point vinder.</p>
-      <button value="close" class="btn btn-primary btn-block">OK</button>
+      <div class="rules-head">
+        <h2>Regler for Flip 7</h2>
+        <button value="close" class="icon-close" aria-label="Luk">✕</button>
+      </div>
+
+      <details class="rule" open>
+        <summary>🎯 Målet med spillet</summary>
+        <p>Vær den første, der når <b>200 point</b>. Du får point for de nummerkort, du har foran dig. Men får du <b>to ens</b>, buster du og får ingen point i runden. Så det handler om at vide, hvornår man skal stoppe.</p>
+      </details>
+
+      <details class="rule">
+        <summary>🃏 Kortene</summary>
+        <ul>
+          <li><b>Nummerkort 0–12.</b> Jo højere tal, jo flere kort er der af det: tolv 12'ere, elleve 11'ere … og kun ét 1-tal og ét 0.</li>
+          <li><b>0</b> giver ingen point, men tæller med som et af de 7 forskellige kort til Flip 7.</li>
+          <li><b>Ekstra kort:</b> +2, +4, +6, +8, +10 og ×2 (ét af hver).</li>
+          <li><b>Actionkort:</b> 3 × Freeze, 3 × Flip Three og 3 × Second Chance.</li>
+        </ul>
+      </details>
+
+      <details class="rule">
+        <summary>▶️ Sådan spiller man</summary>
+        <ol>
+          <li>Giveren lægger ét kort med billedsiden op foran hver spiller, også foran sig selv. Kommer der et actionkort, bliver det brugt med det samme, og så fortsætter man med at give kort.</li>
+          <li>Herefter går det på skift. Når det er din tur, vælger du:
+            <br><b>Et kort til</b> – du får et nyt kort med billedsiden op.
+            <br><b>Stop</b> – du gemmer dine point og er færdig i runden.</li>
+          <li>Man kan kun stoppe, hvis man har mindst ét kort foran sig.</li>
+        </ol>
+      </details>
+
+      <details class="rule">
+        <summary>💥 Bust</summary>
+        <p>Hvis du får et nummerkort, du <b>allerede har</b>, buster du. Du er ude af runden og får <b>0 point</b>. Ekstra kort og actionkort kan aldrig få dig til at buste.</p>
+      </details>
+
+      <details class="rule">
+        <summary>⚡ Actionkort</summary>
+        <p>Når du får et actionkort, vælger du, hvilken aktiv spiller det skal bruges på, og det må gerne være dig selv. Er du den eneste aktive spiller, skal du bruge det på dig selv.</p>
+        <p><b>❄️ Freeze</b> – spilleren stopper med det samme, gemmer sine point og er færdig i runden.</p>
+        <p><b>3️⃣ Flip Three</b> – spilleren skal tage de næste tre kort, ét ad gangen. Man stopper før tid, hvis man buster eller får Flip 7. Kommer der en Freeze eller en Flip Three blandt de tre kort, bliver den først brugt, når alle tre kort er taget, og kun hvis spilleren ikke har bustet. En Second Chance kan lægges til side og bruges med det samme.</p>
+        <p><b>🛟 Second Chance</b> – den bliver liggende foran dig. Får du senere et nummerkort, du allerede har, lægger du både det kort og din Second Chance væk, og så buster du ikke. Man kan kun have én ad gangen. Får du en til, skal du give den til en aktiv spiller, som ikke har en. Er der ingen, der kan få den, bliver den lagt væk. Ubrugte Second Chance-kort lægges væk, når runden slutter.</p>
+      </details>
+
+      <details class="rule">
+        <summary>➕ Ekstra kort</summary>
+        <ul>
+          <li><b>+2 til +10</b> lægges til summen af dine nummerkort.</li>
+          <li><b>×2</b> fordobler summen af dine nummerkort, men ikke +-kortene eller Flip 7-bonussen.</li>
+          <li>Har du kun ekstra kort, får du stadig point for dem. Det gælder dog ikke, hvis dit eneste kort er ×2.</li>
+          <li>Ekstra kort tæller ikke med til Flip 7.</li>
+        </ul>
+      </details>
+
+      <details class="rule">
+        <summary>🏁 Rundens slutning</summary>
+        <p>Runden slutter, når alle spillere enten har stoppet eller er bustet, <b>eller</b> når én spiller har fået <b>7 forskellige nummerkort</b>. Det hedder Flip 7, og så slutter runden med det samme, og spilleren får <b>+15 point</b>.</p>
+      </details>
+
+      <details class="rule">
+        <summary>🧮 Sådan tælles point</summary>
+        <ol>
+          <li>Læg nummerkortene sammen.</li>
+          <li>Har du <b>×2</b>, fordobles summen af nummerkortene.</li>
+          <li>Læg <b>+2 til +10</b> til.</li>
+          <li>Har du fået Flip 7, får du <b>+15</b>.</li>
+          <li>Har du bustet, får du <b>0 point</b>.</li>
+        </ol>
+        <p class="example">Eksempel: 3 + 4 + 12 = 19 → ×2 = 38 → +10 = <b>48 point</b>.</p>
+        <p class="hint">Det klarer pointtavlen for jer. I skal bare trykke de kort ind, hver spiller har foran sig.</p>
+      </details>
+
+      <details class="rule">
+        <summary>🔄 Næste runde</summary>
+        <p>Kortene fra runden lægges til side. De blandes ikke ind i bunken igen. Bunken går videre til venstre, og spilleren til venstre for den gamle giver bliver ny giver. Er bunken tom, blander man de brugte kort og laver en ny bunke. Det gælder også midt i en runde, og kortene, der ligger foran spillerne, bliver liggende.</p>
+      </details>
+
+      <details class="rule">
+        <summary>🏆 Hvem vinder?</summary>
+        <p>Når en runde slutter, og mindst én spiller har <b>200 point eller mere</b>, er spillet slut. Spilleren med <b>flest point</b> vinder.</p>
+      </details>
+
+      <button value="close" class="btn btn-primary btn-block">Luk</button>
     </form>
   </dialog>
 
