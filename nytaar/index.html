@@ -8,81 +8,130 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎆</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Playfair+Display:ital,wght@1,700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Playfair+Display:ital,wght@1,700;1,900&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
   <style>
-    :root { --gold: #ffd36e; --gold2: #f5a623; --ink: #070b1f; }
+    :root { --gold: #ffd36e; --gold2: #f5a623; --ink: #070b1f; --heat: 0; }
     * { box-sizing: border-box; margin: 0; }
     html, body { height: 100%; }
     body {
       min-height: 100dvh; overflow: hidden; color: #fff;
       font-family: "Nunito", system-ui, sans-serif;
-      background: radial-gradient(120% 80% at 50% 110%, #3a1c71 0%, #1a1446 35%, #0b1030 65%, var(--ink) 100%);
+      background: radial-gradient(120% 80% at 50% 110%, #4a1d80 0%, #1d1650 35%, #0b1030 65%, var(--ink) 100%);
+      -webkit-user-select: none; user-select: none;
     }
-    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-    #sky { z-index: 0; }
-    #fw { z-index: 1; }
+    body.idle { cursor: none; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+    #sky { z-index: 0; } #fw { z-index: 1; } #city { z-index: 2; } #fx { z-index: 5; }
+
+    #stage { position: fixed; inset: 0; z-index: 3; }
+    .shake #stage, .shake canvas { animation: shake .6s cubic-bezier(.36,.07,.19,.97); }
+    @keyframes shake {
+      10%, 90% { transform: translate(-3px, 2px); } 20%, 80% { transform: translate(6px, -3px); }
+      30%, 50%, 70% { transform: translate(-10px, 4px); } 40%, 60% { transform: translate(10px, -4px); }
+    }
 
     main {
-      position: relative; z-index: 2; min-height: 100dvh;
+      position: relative; min-height: 100dvh;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
-      text-align: center; gap: 18px;
+      padding: max(24px, env(safe-area-inset-top)) 16px calc(max(24px, env(safe-area-inset-bottom)) + 12vh);
+      text-align: center; transition: opacity .8s, transform .8s;
     }
-    .kicker { font-size: clamp(13px, 3.4vw, 16px); letter-spacing: .35em; text-transform: uppercase; color: rgba(255,255,255,.75); }
+    .kicker { font-size: clamp(13px, 2.2vw, 22px); letter-spacing: .4em; text-transform: uppercase; color: rgba(255,255,255,.8); }
     h1 {
-      font-family: "Playfair Display", serif; font-style: italic; font-weight: 700;
-      font-size: clamp(38px, 11vw, 92px); line-height: 1;
-      background: linear-gradient(100deg, #fff6d8 0%, var(--gold) 35%, var(--gold2) 50%, var(--gold) 65%, #fff6d8 100%);
-      background-size: 200% 100%;
+      font-family: "Playfair Display", serif; font-style: italic; font-weight: 900;
+      font-size: clamp(38px, 9vw, 150px); line-height: 1.05; padding: 0 .1em;
+      background: linear-gradient(100deg, #fff6d8 0%, var(--gold) 30%, #fff 45%, var(--gold2) 55%, var(--gold) 70%, #fff6d8 100%);
+      background-size: 250% 100%;
       -webkit-background-clip: text; background-clip: text; color: transparent;
-      animation: shimmer 4s linear infinite;
-      filter: drop-shadow(0 4px 24px rgba(255, 190, 80, .35));
+      animation: shimmer 3.5s linear infinite;
+      filter: drop-shadow(0 4px 30px rgba(255, 190, 80, calc(.35 + var(--heat) * .5)));
     }
-    @keyframes shimmer { to { background-position: -200% 0; } }
+    @keyframes shimmer { to { background-position: -250% 0; } }
 
-    .clock { display: flex; gap: clamp(6px, 2vw, 18px); justify-content: center; width: 100%; max-width: 680px; margin-inline: auto; }
+    .clock { display: flex; gap: clamp(6px, 1.6vw, 26px); justify-content: center; width: 100%; max-width: 1150px; margin: clamp(14px, 3vh, 34px) auto; }
     .unit {
-      flex: 1 1 0; min-width: 0; max-width: 160px; padding: clamp(10px, 2.5vw, 18px) clamp(6px, 2vw, 14px) clamp(8px, 2vw, 14px);
-      border-radius: 18px;
-      background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.05));
-      border: 1px solid rgba(255, 211, 110, .35);
-      box-shadow: 0 10px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.2);
+      flex: 1 1 0; min-width: 0; max-width: 270px; position: relative;
+      padding: clamp(10px, 2vw, 22px) clamp(6px, 1.4vw, 16px) clamp(8px, 1.6vw, 16px);
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05));
+      border: 1px solid rgba(255, 211, 110, calc(.35 + var(--heat) * .5));
+      box-shadow: 0 10px 40px rgba(0,0,0,.35), 0 0 calc(var(--heat) * 50px) rgba(255, 190, 80, calc(var(--heat) * .6)), inset 0 1px 0 rgba(255,255,255,.25);
       backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      animation: float 5s ease-in-out infinite;
     }
+    .unit:nth-child(2) { animation-delay: -1.2s; } .unit:nth-child(3) { animation-delay: -2.4s; } .unit:nth-child(4) { animation-delay: -3.6s; }
+    @keyframes float { 50% { transform: translateY(-6px); } }
     .num {
       display: block; font-family: "Bebas Neue", sans-serif; font-variant-numeric: tabular-nums;
-      font-size: clamp(40px, 14vw, 130px); line-height: .9; letter-spacing: .02em;
-      text-shadow: 0 0 24px rgba(255, 211, 110, .45);
+      font-size: clamp(40px, 12vw, 230px); line-height: .9; letter-spacing: .02em;
+      text-shadow: 0 0 24px rgba(255, 211, 110, .55);
     }
-    .lbl { display: block; margin-top: 4px; font-size: clamp(11px, 2.8vw, 14px); letter-spacing: .25em; text-transform: uppercase; color: var(--gold); }
-    .sub { font-size: clamp(15px, 4vw, 19px); color: rgba(255,255,255,.8); }
+    .num.tick { animation: tick .45s cubic-bezier(.2,1.6,.4,1); }
+    @keyframes tick { 0% { transform: scale(1.25) rotateX(60deg); color: var(--gold); text-shadow: 0 0 40px #fff; } 100% { transform: none; } }
+    .lbl { display: block; margin-top: 6px; font-size: clamp(11px, 1.6vw, 18px); letter-spacing: .28em; text-transform: uppercase; color: var(--gold); }
+    .sub { font-size: clamp(15px, 2.6vw, 28px); color: rgba(255,255,255,.88); text-shadow: 0 2px 10px rgba(0,0,0,.5); }
+    .hint { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 6;
+      font-size: 13px; color: rgba(255,255,255,.55); transition: opacity 1s; white-space: nowrap; }
+    body.idle .hint { opacity: 0; }
+
+    /* Milepæls-banner */
+    #banner {
+      position: fixed; z-index: 6; left: 50%; top: max(3%, env(safe-area-inset-top)); transform: translateX(-50%);
+      font-family: "Playfair Display", serif; font-style: italic; font-weight: 900;
+      font-size: clamp(30px, 7vw, 96px); white-space: nowrap; pointer-events: none; display: none;
+      color: #fff; text-shadow: 0 0 20px #ff4fa0, 0 0 60px #ff4fa0, 0 4px 0 #8a1050;
+    }
+    #banner.on { display: block; animation: bannerIn 4.2s cubic-bezier(.2,1.4,.4,1) both; }
+    @keyframes bannerIn {
+      0% { transform: translateX(-50%) scale(.2) rotate(-12deg); opacity: 0; }
+      12% { transform: translateX(-50%) scale(1.15) rotate(3deg); opacity: 1; }
+      20% { transform: translateX(-50%) scale(1) rotate(-2deg); }
+      85% { transform: translateX(-50%) scale(1) rotate(-2deg); opacity: 1; }
+      100% { transform: translateX(-50%) scale(1.6) translateY(-30px); opacity: 0; }
+    }
 
     /* De sidste 10 sekunder */
     #final {
-      position: fixed; inset: 0; z-index: 3; display: none; place-items: center; pointer-events: none;
-      font-family: "Bebas Neue", sans-serif; font-size: min(70vw, 70dvh); line-height: 1; color: #fff;
-      text-shadow: 0 0 40px rgba(255, 211, 110, .9), 0 0 120px rgba(245, 166, 35, .6);
+      position: fixed; inset: 0; z-index: 4; display: none; place-items: center; pointer-events: none;
+      font-family: "Bebas Neue", sans-serif; font-size: min(78vw, 78dvh); line-height: 1; color: #fff;
     }
     #final.on { display: grid; }
-    #final span { animation: pop 1s ease-out both; }
-    @keyframes pop { 0% { transform: scale(1.6); opacity: 0; } 15% { opacity: 1; } 100% { transform: scale(.85); opacity: .15; } }
-    body.final main { opacity: .12; transition: opacity .6s; }
+    #final span {
+      grid-area: 1 / 1; animation: pop 1s cubic-bezier(.1,.9,.3,1) both;
+      background: linear-gradient(180deg, #fff 0%, #fff3c4 40%, var(--gold) 70%, var(--gold2) 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      filter: drop-shadow(0 0 30px rgba(255, 211, 110, .9)) drop-shadow(0 0 90px rgba(245, 120, 35, .7));
+    }
+    #final i {
+      grid-area: 1 / 1; width: 30vmin; height: 30vmin; border-radius: 50%;
+      border: 6px solid rgba(255, 230, 160, .9); animation: ring 1s ease-out both;
+    }
+    @keyframes pop { 0% { transform: scale(2.2); opacity: 0; } 12% { opacity: 1; } 60% { transform: scale(1); opacity: 1; } 100% { transform: scale(.75); opacity: 0; } }
+    @keyframes ring { 0% { transform: scale(.2); opacity: 1; } 100% { transform: scale(4.5); opacity: 0; border-width: 1px; } }
+    body.final main { opacity: .08; transform: scale(.9); }
+
+    #flash { position: fixed; inset: 0; z-index: 7; background: #fff; opacity: 0; pointer-events: none; }
+    #flash.go { animation: flash 1.6s ease-out; }
+    @keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
 
     /* Godt nytår */
     #celebrate { display: none; }
     body.party #countdown { display: none; }
-    body.party #celebrate { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    body.party #celebrate { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    body.forming main { opacity: 0; transform: scale(.8); }
     .big {
-      font-family: "Playfair Display", serif; font-style: italic; font-size: clamp(54px, 16vw, 150px); line-height: 1;
-      background: linear-gradient(100deg, #fff6d8, var(--gold), var(--gold2), var(--gold), #fff6d8);
-      background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
-      animation: shimmer 3s linear infinite, bounce 1.2s ease-in-out infinite alternate;
-      filter: drop-shadow(0 6px 30px rgba(255, 190, 80, .5));
+      font-family: "Playfair Display", serif; font-style: italic; font-weight: 900; font-size: clamp(54px, 13vw, 190px); line-height: 1; padding: 0 .1em;
+      background: linear-gradient(100deg, #fff6d8, var(--gold), #fff, var(--gold2), var(--gold), #fff6d8);
+      background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+      animation: shimmer 2.5s linear infinite, bounce 1s ease-in-out infinite alternate;
+      filter: drop-shadow(0 6px 30px rgba(255, 190, 80, .6));
     }
-    .year { font-family: "Bebas Neue", sans-serif; font-size: clamp(90px, 32vw, 280px); line-height: .9; text-shadow: 0 0 40px rgba(255, 211, 110, .7); }
-    @keyframes bounce { to { transform: translateY(-8px) rotate(-2deg); } }
+    .year { font-family: "Bebas Neue", sans-serif; font-size: clamp(100px, 30vw, 380px); line-height: .9; animation: glow 1.6s ease-in-out infinite alternate; }
+    @keyframes glow { from { text-shadow: 0 0 30px rgba(255, 211, 110, .6), 0 0 80px rgba(255,79,160,.3); } to { text-shadow: 0 0 50px rgba(255, 230, 160, 1), 0 0 140px rgba(255,79,160,.7); } }
+    @keyframes bounce { to { transform: translateY(-10px) rotate(-2deg); } }
 
-    .tools { position: fixed; z-index: 4; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+    .tools { position: fixed; z-index: 8; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; gap: 8px; transition: opacity 1s; }
+    body.idle .tools { opacity: 0; }
     .tools button {
       min-width: 48px; height: 48px; padding: 0 14px; border: 1px solid rgba(255,255,255,.25); border-radius: 999px;
       background: rgba(10, 14, 40, .55); color: #fff; font: inherit; font-size: 15px; cursor: pointer;
@@ -91,42 +140,49 @@
     .tools button[aria-pressed="true"] { background: var(--gold); color: #3b2a00; border-color: var(--gold); }
 
     @media (orientation: landscape) and (max-height: 500px) {
-      main { gap: 8px; }
-      h1 { font-size: clamp(30px, 8vh, 60px); }
-      .num { font-size: clamp(44px, 20vh, 110px); }
-      .clock { max-width: 560px; }
+      main { padding-bottom: 14vh; }
+      h1 { font-size: clamp(30px, 9vh, 70px); }
+      .num { font-size: clamp(40px, 20vh, 120px); }
+      .clock { max-width: 600px; margin: 10px auto; }
     }
     @media (prefers-reduced-motion: reduce) {
-      h1, .big { animation: none; }
+      h1, .big, .unit, .year { animation: none; }
     }
   </style>
 </head>
 <body>
   <canvas id="sky" aria-hidden="true"></canvas>
   <canvas id="fw" aria-hidden="true"></canvas>
+  <canvas id="city" aria-hidden="true"></canvas>
 
-  <main>
-    <section id="countdown" aria-live="off">
-      <p class="kicker">Nytårsaften</p>
-      <h1>Nedtælling til <span id="nextYear">2027</span></h1>
-      <div class="clock" style="margin-top:18px">
-        <div class="unit" id="daysUnit"><span class="num" id="d">0</span><span class="lbl">Dage</span></div>
-        <div class="unit"><span class="num" id="h">00</span><span class="lbl">Timer</span></div>
-        <div class="unit"><span class="num" id="m">00</span><span class="lbl">Min</span></div>
-        <div class="unit"><span class="num" id="s">00</span><span class="lbl">Sek</span></div>
-      </div>
-      <p class="sub" style="margin-top:18px" id="subline">til klokken slår 12 🥂</p>
-    </section>
+  <div id="stage">
+    <main>
+      <section id="countdown" aria-live="off">
+        <p class="kicker">✨ Nytårsaften ✨</p>
+        <h1>Nedtælling til <span id="nextYear">2027</span></h1>
+        <div class="clock">
+          <div class="unit" id="daysUnit"><span class="num" id="d">0</span><span class="lbl">Dage</span></div>
+          <div class="unit"><span class="num" id="h">00</span><span class="lbl">Timer</span></div>
+          <div class="unit"><span class="num" id="m">00</span><span class="lbl">Min</span></div>
+          <div class="unit"><span class="num" id="s">00</span><span class="lbl">Sek</span></div>
+        </div>
+        <p class="sub" id="subline">til klokken slår 12 🥂</p>
+      </section>
 
-    <section id="celebrate" aria-live="polite">
-      <p class="big">Godt nytår!</p>
-      <p class="year" id="newYear">2027</p>
-      <p class="sub">Skål og tak for det gamle 🥂🎆</p>
-    </section>
-  </main>
+      <section id="celebrate" aria-live="polite">
+        <p class="big">Godt nytår!</p>
+        <p class="year" id="newYear">2027</p>
+        <p class="sub">Skål og tak for det gamle 🥂🎆</p>
+      </section>
+    </main>
+  </div>
 
   <div id="final" aria-hidden="true"></div>
+  <div id="banner" aria-hidden="true"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="flash" aria-hidden="true"></div>
 
+  <p class="hint">Tryk på himlen for at skyde fyrværkeri af 🎆</p>
   <div class="tools">
     <button id="soundBtn" aria-pressed="false" aria-label="Lyd til eller fra">🔇</button>
     <button id="fsBtn" aria-label="Fuld skærm">⛶</button>
@@ -137,48 +193,268 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const pad = n => String(n).padStart(2, "0");
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // ---------- Tid ----------
-  // ?test=20 => nytår om 20 sekunder (til at prøve siden af)
+  // =====================================================================
+  // Tid  (?test=20 => nytår om 20 sekunder)
+  // =====================================================================
   const params = new URLSearchParams(location.search);
   const testSecs = parseFloat(params.get("test"));
   let target, newYear;
-  function computeTarget() {
-    if (testSecs > 0) {
-      target = Date.now() + testSecs * 1000;
-      newYear = new Date().getFullYear() + 1;
-      return;
-    }
+  (function computeTarget() {
+    if (testSecs > 0) { target = Date.now() + testSecs * 1000; newYear = new Date().getFullYear() + 1; return; }
     const now = new Date();
-    const thisNY = new Date(now.getFullYear(), 0, 1, 0, 0, 0);      // 1. jan i år kl. 00:00 lokal tid
-    if (now - thisNY < 24 * 3600 * 1000) { target = thisNY.getTime(); newYear = now.getFullYear(); }  // nytårsdag: fejr stadig
+    const thisNY = new Date(now.getFullYear(), 0, 1, 0, 0, 0);
+    if (now - thisNY < 24 * 3600 * 1000) { target = thisNY.getTime(); newYear = now.getFullYear(); }
     else { target = new Date(now.getFullYear() + 1, 0, 1, 0, 0, 0).getTime(); newYear = now.getFullYear() + 1; }
-  }
-  computeTarget();
+  })();
   $("nextYear").textContent = newYear;
   $("newYear").textContent = newYear;
 
+  // =====================================================================
+  // Lærreder
+  // =====================================================================
+  const sky = $("sky"), sx = sky.getContext("2d");
+  const fw = $("fw"), fx = fw.getContext("2d");
+  const city = $("city"), cx = city.getContext("2d");
+  const top = $("fx"), tx = top.getContext("2d");
+  let W, H, DPR, groundY;
+  let stars = [], buildings = [], lights = [];
+
+  function resize() {
+    W = innerWidth; H = innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, W > 1400 ? 1 : 1.5);
+    for (const [c, x] of [[sky, sx], [fw, fx], [city, cx], [top, tx]]) {
+      c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); x.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    groundY = H * 0.9;
+    stars = Array.from({ length: Math.round(W * H / 2200) }, () => ({
+      x: Math.random() * W, y: Math.random() * H * 0.8, r: Math.random() * 1.4 + 0.2, p: Math.random() * 6.3, s: 0.5 + Math.random() * 2
+    }));
+    // Skyline
+    buildings = [];
+    let x = -20;
+    while (x < W + 20) {
+      const w = rand(30, 90) * Math.max(0.6, W / 1400);
+      const h = rand(H * 0.05, H * 0.2) * (Math.random() < 0.12 ? 1.6 : 1);
+      const b = { x, w, h, top: groundY - h, windows: [], spire: Math.random() < 0.18 };
+      const cols = Math.max(1, Math.floor(w / 12)), rows = Math.max(1, Math.floor(h / 16));
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
+        if (Math.random() < 0.45) b.windows.push({ x: x + 5 + c * ((w - 10) / cols), y: b.top + 8 + r * 16, on: Math.random() < 0.7, hue: Math.random() < 0.8 ? 45 : pick([200, 320, 120]) });
+      buildings.push(b);
+      x += w + rand(-4, 6);
+    }
+    // Lyskastere
+    lights = [0.15, 0.38, 0.62, 0.85].map((p, i) => ({ x: W * p, phase: i * 1.7, hue: [45, 320, 190, 270][i] }));
+  }
+  addEventListener("resize", resize); resize();
+
+  // Glød-sprites pr. farve (hurtigere og pænere end arc())
+  const PALETTE = {
+    gold: [255, 205, 100], red: [255, 70, 90], pink: [255, 90, 190], blue: [90, 170, 255], cyan: [90, 240, 255],
+    purple: [175, 110, 255], green: [110, 255, 160], orange: [255, 150, 50], white: [255, 255, 255], silver: [220, 230, 255]
+  };
+  const COLOR_NAMES = Object.keys(PALETTE);
+  const sprites = {};
+  for (const [name, [r, g, b]] of Object.entries(PALETTE)) {
+    const c = document.createElement("canvas"); c.width = c.height = 32;
+    const g2 = c.getContext("2d"), grd = g2.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grd.addColorStop(0, "rgba(255,255,255,1)"); grd.addColorStop(0.18, `rgba(${r},${g},${b},1)`);
+    grd.addColorStop(0.45, `rgba(${r},${g},${b},.35)`); grd.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    g2.fillStyle = grd; g2.fillRect(0, 0, 32, 32); sprites[name] = c;
+  }
+
+  // =====================================================================
+  // Fyrværkeri
+  // =====================================================================
+  const rockets = [], sparks = [];
+  let quality = 1;                 // sænkes automatisk hvis maskinen har svært ved det
+  const MAX_SPARKS = 6000;
+  let flash = 0, flashCol = [255, 220, 160];
+
+  const SHELLS = ["peony", "chrysanthemum", "willow", "ring", "doubleRing", "heart", "palm", "crossette", "strobe", "kamuro", "peony", "chrysanthemum"];
+
+  function launch(opts = {}) {
+    const x = opts.x ?? W * rand(0.08, 0.92);
+    const ty = opts.ty ?? H * rand(0.1, 0.45);
+    const startY = H + 10;
+    const dist = startY - ty;
+    const vy = -Math.sqrt(2 * 520 * dist) * rand(1.0, 1.05);
+    rockets.push({ x, y: startY, vx: opts.x !== undefined ? rand(-15, 15) : rand(-40, 40), vy, ty,
+      shell: opts.shell || pick(SHELLS), col: opts.col || pick(COLOR_NAMES), size: opts.size || rand(0.85, 1.25) });
+    whistle();
+  }
+
+  function spark(x, y, vx, vy, col, o = {}) {
+    if (sparks.length >= MAX_SPARKS) return;
+    sparks.push({ x, y, vx, vy, col, life: 1, decay: o.decay ?? rand(0.4, 0.75), size: o.size ?? rand(2.2, 3.4),
+      drag: o.drag ?? 1.4, grav: o.grav ?? 120, trail: o.trail || 0, strobe: o.strobe || false, split: o.split || 0, t: 0 });
+  }
+
+  function explode(r) {
+    const s = r.size, q = quality;
+    const base = 230 * s * Math.max(0.7, Math.min(1.3, Math.min(W, H) / 800)), x = r.x, y = r.y, c1 = r.col, c2 = pick(COLOR_NAMES);
+    flash = Math.min(1, flash + 0.35 * s); flashCol = PALETTE[c1];
+    bang(s);
+    switch (r.shell) {
+      case "peony": {
+        const n = Math.round(120 * s * q);
+        for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = base * Math.cbrt(Math.random()); spark(x, y, Math.cos(a) * v, Math.sin(a) * v, Math.random() < .2 ? c2 : c1); }
+        break;
+      }
+      case "chrysanthemum": {
+        const n = Math.round(110 * s * q);
+        for (let i = 0; i < n; i++) { const a = (i / n) * 6.283, v = base * rand(0.9, 1.05); spark(x, y, Math.cos(a) * v, Math.sin(a) * v, c1, { trail: 0.9, decay: rand(0.35, 0.5) }); }
+        break;
+      }
+      case "willow": {
+        const n = Math.round(90 * s * q);
+        for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = base * 0.75 * Math.sqrt(Math.random()); spark(x, y, Math.cos(a) * v, Math.sin(a) * v, "gold", { trail: 1, decay: rand(0.18, 0.28), drag: 2.2, grav: 70, size: 2.4 }); }
+        break;
+      }
+      case "ring": case "doubleRing": {
+        const rings = r.shell === "ring" ? 1 : 2, tilt = rand(0.3, 1), rot = rand(0, 6.283);
+        for (let k = 0; k < rings; k++) {
+          const n = Math.round(80 * s * q), v = base * (k ? 0.6 : 1), col = k ? c2 : c1;
+          for (let i = 0; i < n; i++) {
+            const a = (i / n) * 6.283; const dx = Math.cos(a) * v, dy = Math.sin(a) * v * tilt;
+            spark(x, y, dx * Math.cos(rot) - dy * Math.sin(rot), dx * Math.sin(rot) + dy * Math.cos(rot), col, { decay: 0.5 });
+          }
+        }
+        for (let i = 0; i < 30 * q; i++) { const a = Math.random() * 6.283, v = rand(10, 60); spark(x, y, Math.cos(a) * v, Math.sin(a) * v, "white", { strobe: true }); }
+        break;
+      }
+      case "heart": {
+        const n = Math.round(110 * s * q), col = pick(["red", "pink"]);
+        for (let i = 0; i < n; i++) {
+          const t = (i / n) * 6.283;
+          const hx = 16 * Math.pow(Math.sin(t), 3), hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+          spark(x, y, hx * base / 16, hy * base / 16, col, { decay: 0.45, grav: 50 });
+        }
+        break;
+      }
+      case "palm": {
+        const n = Math.round(10 * s);
+        for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + rand(-.1, .1), v = base * 1.05; spark(x, y, Math.cos(a) * v, Math.sin(a) * v - 40, "gold", { trail: 1, decay: 0.3, size: 4.5, grav: 140 }); }
+        break;
+      }
+      case "crossette": {
+        const n = Math.round(22 * s);
+        for (let i = 0; i < n; i++) { const a = (i / n) * 6.283, v = base * 0.8; spark(x, y, Math.cos(a) * v, Math.sin(a) * v, c1, { split: 0.45, decay: 0.5, size: 3.6, trail: .4 }); }
+        break;
+      }
+      case "strobe": {
+        const n = Math.round(150 * s * q);
+        for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = base * Math.sqrt(Math.random()); spark(x, y, Math.cos(a) * v, Math.sin(a) * v, Math.random() < .5 ? "white" : "silver", { strobe: true, decay: rand(0.3, 0.5), size: 2.6 }); }
+        break;
+      }
+      case "kamuro": {
+        const n = Math.round(130 * s * q);
+        for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = base * 0.9 * Math.cbrt(Math.random()); spark(x, y, Math.cos(a) * v, Math.sin(a) * v, "gold", { trail: .7, decay: rand(0.22, 0.32), drag: 1.8, grav: 90, strobe: Math.random() < .3 }); }
+        break;
+      }
+    }
+  }
+
+  function salvo(n = 5, spread = 140) {
+    for (let i = 0; i < n; i++) setTimeout(() => launch({ size: rand(1, 1.35) }), i * spread);
+  }
+
+  // =====================================================================
+  // Konfetti, bobler, stjerneskud, "2027" i gnister
+  // =====================================================================
+  const confetti = [], bubbles = [], shooting = [], formers = [];
+  const CONF_COLS = ["#ffd36e", "#ff4f7b", "#4fc3ff", "#a56bff", "#5dffa8", "#ffffff", "#ff9a3c"];
+
+  function confettiBurst(x, y, n, dir) {
+    for (let i = 0; i < n * quality; i++) {
+      const a = dir + rand(-0.45, 0.45), v = rand(500, 1300);
+      confetti.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: rand(0, 6.3), vr: rand(-12, 12), flip: rand(0, 6.3), vf: rand(6, 14),
+        w: rand(7, 13), h: rand(4, 7), col: pick(CONF_COLS), life: rand(5, 8) });
+    }
+  }
+  function confettiRain(n) {
+    for (let i = 0; i < n; i++) confetti.push({ x: rand(0, W), y: rand(-H * 0.5, -10), vx: rand(-30, 30), vy: rand(60, 140), rot: rand(0, 6.3), vr: rand(-6, 6),
+      flip: rand(0, 6.3), vf: rand(4, 10), w: rand(7, 12), h: rand(4, 7), col: pick(CONF_COLS), life: 12 });
+  }
+  function cannons() {
+    confettiBurst(0, H, 180, -Math.PI / 3);
+    confettiBurst(W, H, 180, -Math.PI * 2 / 3);
+  }
+
+  let formStart = null, formBoomed = false;
+  function form2027() {
+    // Tegn årstallet usynligt og brug pixlerne som mål for gnisterne
+    const c = document.createElement("canvas"), w = Math.round(Math.min(W * 0.92, 1600)), h = Math.round(w * 0.42);
+    c.width = w; c.height = h;
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = `${Math.round(h * 0.95)}px "Bebas Neue", Impact, sans-serif`;
+    g.fillText(String(newYear), w / 2, h / 2);
+    const data = g.getImageData(0, 0, w, h).data;
+    const step = Math.max(3, Math.round(w / 300 / Math.sqrt(quality)));
+    const offX = (W - w) / 2, offY = H * 0.42 - h / 2;
+    formers.length = 0;
+    for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) if (data[(y * w + x) * 4 + 3] > 128)
+      formers.push({ sx: W / 2 + rand(-20, 20), sy: H * 0.9, x: 0, y: 0, tx: x + offX, ty: y + offY, delay: rand(0, 0.5), col: pick(["gold", "gold", "white", "orange", "pink"]), burst: false, vx: 0, vy: 0, life: 1 });
+    formStart = performance.now(); formBoomed = false;
+  }
+
+  // =====================================================================
+  // Nedtælling, milepæle og finale
+  // =====================================================================
   let lastSec = null, partyStart = null;
+  const MILESTONES = new Map([
+    [6 * 3600, "6 timer til nytår! 🎉"], [5 * 3600, "5 timer til nytår! 🎉"], [4 * 3600, "4 timer til nytår! 🎉"],
+    [3 * 3600, "3 timer til nytår! 🥳"], [2 * 3600, "2 timer til nytår! 🥳"], [3600, "1 time tilbage! 🍾"],
+    [1800, "En halv time! 🥂"], [600, "10 minutter! 🎆"], [300, "5 minutter! 🔥"], [120, "2 minutter! 🔥"],
+    [60, "1 MINUT! 🍾"], [30, "30 SEKUNDER! 🚀"]
+  ]);
+
+  function showBanner(text) {
+    const b = $("banner"); b.textContent = text;
+    b.classList.remove("on"); void b.offsetWidth; b.classList.add("on");
+    salvo(7, 110); confettiBurst(W / 2, H, 120, -Math.PI / 2);
+    fanfare();
+  }
+
+  function shake() {
+    if (reduceMotion) return;
+    document.body.classList.remove("shake"); void document.body.offsetWidth; document.body.classList.add("shake");
+    setTimeout(() => document.body.classList.remove("shake"), 650);
+  }
+
+  function setNum(id, val) {
+    const el = $(id), v = String(val);
+    if (el.textContent !== v) { el.textContent = v; if (!reduceMotion) { el.classList.remove("tick"); void el.offsetWidth; el.classList.add("tick"); } }
+  }
 
   function tick() {
     const ms = target - Date.now();
     if (ms <= 0) {
-      if (!document.body.classList.contains("party")) startParty();
+      if (!partyStart) startParty();
     } else {
       const total = Math.ceil(ms / 1000);
       const d = Math.floor(total / 86400), h = Math.floor(total % 86400 / 3600), m = Math.floor(total % 3600 / 60), s = total % 60;
       $("daysUnit").hidden = d === 0;
-      $("d").textContent = d; $("h").textContent = pad(h); $("m").textContent = pad(m); $("s").textContent = pad(s);
+      setNum("d", d); setNum("h", pad(h)); setNum("m", pad(m)); setNum("s", pad(s));
       if (total !== lastSec) {
+        if (lastSec !== null && MILESTONES.has(total) && total < lastSec) showBanner(MILESTONES.get(total));
         lastSec = total;
+        // "Varme": gløden tager til den sidste time
+        document.documentElement.style.setProperty("--heat", Math.max(0, Math.min(1, 1 - total / 3600)).toFixed(3));
         document.title = total <= 60 ? `${total} sek til nytår!` : `${d ? d + "d " : ""}${pad(h)}:${pad(m)}:${pad(s)} til nytår`;
-        $("subline").textContent = total <= 60 ? "Gør champagnen klar! 🍾" : (total <= 3600 ? "Snart er det nytår! 🥂" : "til klokken slår 12 🥂");
+        $("subline").textContent = total <= 60 ? "Gør champagnen klar! 🍾" : total <= 600 ? "Find glassene frem! 🥂" : total <= 3600 ? "Snart er det nytår! ✨" : "til klokken slår 12 🥂";
         if (total <= 10) {
           document.body.classList.add("final");
           const f = $("final"); f.classList.add("on");
-          f.innerHTML = `<span>${total}</span>`;
+          f.innerHTML = `<i></i><span>${total}</span>`;
           beep(total);
+          launch({ size: 1.1 + (10 - total) * 0.05 });
+          if (total <= 5) launch({ size: 1.2 });
+          if (total <= 3) shake();
         }
       }
     }
@@ -186,128 +462,243 @@
   }
 
   function startParty() {
+    partyStart = performance.now();
     document.body.classList.remove("final");
-    document.body.classList.add("party");
+    document.body.classList.add("party", "forming");
     $("final").classList.remove("on");
     document.title = `Godt nytår ${newYear}! 🎆`;
-    partyStart = performance.now();
-    boom();
-    for (let i = 0; i < 8; i++) setTimeout(() => launch(true), i * 90);
-    try { navigator.vibrate && navigator.vibrate([200, 100, 200, 100, 400]); } catch (e) {}
+    const fl = $("flash"); fl.classList.remove("go"); void fl.offsetWidth; fl.classList.add("go");
+    shake(); boom();
+    cannons(); setTimeout(cannons, 900); setTimeout(cannons, 2200);
+    form2027();
+    for (let i = 0; i < 14; i++) setTimeout(() => launch({ size: 1.4, shell: pick(["peony", "chrysanthemum", "strobe", "doubleRing", "kamuro"]) }), 200 + i * 70);
+    setTimeout(() => { document.body.classList.remove("forming"); confettiRain(250); }, 6200);
+    try { navigator.vibrate && navigator.vibrate([300, 100, 300, 100, 600]); } catch (e) {}
   }
 
-  // ---------- Stjernehimmel (tegnes én gang) ----------
-  const sky = $("sky"), skx = sky.getContext("2d");
-  const fw = $("fw"), ctx = fw.getContext("2d");
-  let W, H, DPR;
-  let stars = [];
-  function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
-    W = innerWidth; H = innerHeight;
-    for (const c of [sky, fw]) { c.width = W * DPR; c.height = H * DPR; }
-    skx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    stars = Array.from({ length: Math.round(W * H / 2600) }, () => ({
-      x: Math.random() * W, y: Math.random() * H * 0.85, r: Math.random() * 1.3 + 0.2, p: Math.random() * Math.PI * 2, s: 0.5 + Math.random() * 1.5
-    }));
-  }
-  addEventListener("resize", resize); resize();
+  // =====================================================================
+  // Tegnesløjfe
+  // =====================================================================
+  let lastT = performance.now(), nextLaunch = 0, nextShoot = 2, frameAvg = 16;
 
-  function drawSky(t) {
-    skx.clearRect(0, 0, W, H);
+  function drawSky(t, dt) {
+    sx.clearRect(0, 0, W, H);
+    // Nordlys-slør
+    if (!reduceMotion) {
+      for (let k = 0; k < 2; k++) {
+        const yb = H * (0.18 + k * 0.1), g = sx.createLinearGradient(0, yb - 120, 0, yb + 120);
+        const hue = k ? 300 : 160;
+        g.addColorStop(0, `hsla(${hue},90%,60%,0)`); g.addColorStop(0.5, `hsla(${hue},90%,60%,${0.07 + 0.03 * Math.sin(t / 2100 + k)})`); g.addColorStop(1, `hsla(${hue},90%,60%,0)`);
+        sx.fillStyle = g; sx.beginPath(); sx.moveTo(0, yb + 120);
+        for (let x = 0; x <= W; x += 40) sx.lineTo(x, yb + Math.sin(x / 210 + t / 1600 + k * 2) * 45 + Math.sin(x / 90 + t / 900) * 12);
+        sx.lineTo(W, yb + 160); sx.lineTo(0, yb + 160); sx.fill();
+      }
+    }
+    // Stjerner
+    sx.fillStyle = "#fff";
     for (const st of stars) {
-      const a = reduceMotion ? 0.7 : 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(st.p + t * 0.001 * st.s));
-      skx.globalAlpha = a; skx.fillStyle = "#fff";
-      skx.beginPath(); skx.arc(st.x, st.y, st.r, 0, Math.PI * 2); skx.fill();
+      sx.globalAlpha = reduceMotion ? 0.7 : 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(st.p + t * 0.001 * st.s));
+      sx.fillRect(st.x, st.y, st.r * 1.6, st.r * 1.6);
     }
-    skx.globalAlpha = 1;
-  }
-
-  // ---------- Fyrværkeri ----------
-  const COLORS = [[255, 211, 110], [255, 90, 120], [120, 200, 255], [170, 120, 255], [120, 255, 190], [255, 160, 60], [255, 255, 255]];
-  const rockets = [], sparks = [];
-  const MAX_SPARKS = 1600;
-
-  function launch(big = false) {
-    const x = W * (0.12 + Math.random() * 0.76);
-    rockets.push({
-      x, y: H + 10, vx: (Math.random() - 0.5) * 60,
-      vy: -(H * (0.9 + Math.random() * 0.45)) * (big ? 1.08 : 1),
-      ty: H * (0.12 + Math.random() * 0.38), big,
-      col: COLORS[Math.floor(Math.random() * COLORS.length)]
-    });
-  }
-  function explode(r) {
-    const n = r.big ? 110 : 70;
-    const type = Math.random();
-    const col2 = COLORS[Math.floor(Math.random() * COLORS.length)];
-    for (let i = 0; i < n && sparks.length < MAX_SPARKS; i++) {
-      const a = (i / n) * Math.PI * 2 + Math.random() * 0.1;
-      const sp = (type < 0.35 ? 1 : 0.4 + Math.random() * 0.6) * (r.big ? 260 : 200) * (0.85 + Math.random() * 0.3);
-      sparks.push({
-        x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-        life: 1, decay: 0.45 + Math.random() * 0.35,
-        col: Math.random() < 0.25 ? col2 : r.col, glitter: Math.random() < 0.3
-      });
+    sx.globalAlpha = 1;
+    // Stjerneskud
+    nextShoot -= dt;
+    if (nextShoot <= 0 && !reduceMotion) { shooting.push({ x: rand(W * 0.1, W * 0.9), y: rand(0, H * 0.3), vx: rand(500, 900) * (Math.random() < .5 ? -1 : 1), vy: rand(200, 400), life: 1 }); nextShoot = rand(3, 8); }
+    for (let i = shooting.length - 1; i >= 0; i--) {
+      const s = shooting[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt * 1.2;
+      if (s.life <= 0) { shooting.splice(i, 1); continue; }
+      const g = sx.createLinearGradient(s.x, s.y, s.x - s.vx * 0.15, s.y - s.vy * 0.15);
+      g.addColorStop(0, `rgba(255,255,255,${s.life})`); g.addColorStop(1, "rgba(255,255,255,0)");
+      sx.strokeStyle = g; sx.lineWidth = 2; sx.beginPath(); sx.moveTo(s.x, s.y); sx.lineTo(s.x - s.vx * 0.15, s.y - s.vy * 0.15); sx.stroke();
     }
-    pop();
+    // Lyskastere fra byen
+    const speed = partyStart ? 2.2 : 0.5 + (1 - Math.min(1, (target - Date.now()) / 60000)) * 1.5;
+    sx.globalCompositeOperation = "lighter";
+    for (const L of lights) {
+      L.phase += dt * speed * 0.5;
+      const a = -Math.PI / 2 + Math.sin(L.phase) * 0.55, len = H * 1.1, wdt = 0.07;
+      const g = sx.createLinearGradient(L.x, groundY, L.x + Math.cos(a) * len, groundY + Math.sin(a) * len);
+      g.addColorStop(0, `hsla(${L.hue},100%,75%,.22)`); g.addColorStop(1, `hsla(${L.hue},100%,75%,0)`);
+      sx.fillStyle = g; sx.beginPath(); sx.moveTo(L.x, groundY);
+      sx.lineTo(L.x + Math.cos(a - wdt) * len, groundY + Math.sin(a - wdt) * len);
+      sx.lineTo(L.x + Math.cos(a + wdt) * len, groundY + Math.sin(a + wdt) * len); sx.fill();
+    }
+    sx.globalCompositeOperation = "source-over";
+    // Himlen lyser op ved brag
+    if (flash > 0.01) { sx.fillStyle = `rgba(${flashCol[0]},${flashCol[1]},${flashCol[2]},${flash * 0.12})`; sx.fillRect(0, 0, W, H); }
   }
 
-  let lastT = performance.now(), nextLaunch = 0;
-  function loop(t) {
-    const dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
-    drawSky(t);
+  function drawCity() {
+    cx.clearRect(0, 0, W, H);
+    const lit = Math.round(14 + flash * 30);
+    cx.fillStyle = `rgb(${lit},${lit},${lit + 18})`;
+    for (const b of buildings) {
+      cx.fillRect(b.x, b.top, b.w, groundY - b.top + 2);
+      if (b.spire) { cx.beginPath(); cx.moveTo(b.x + b.w / 2 - 3, b.top); cx.lineTo(b.x + b.w / 2, b.top - b.h * 0.35); cx.lineTo(b.x + b.w / 2 + 3, b.top); cx.fill(); }
+    }
+    cx.fillRect(0, groundY, W, H - groundY);
+    for (const b of buildings) for (const w of b.windows) {
+      if (Math.random() < 0.0008) w.on = !w.on;
+      if (!w.on) continue;
+      cx.fillStyle = `hsla(${w.hue},90%,${65 + flash * 20}%,${0.55 + flash * 0.4})`;
+      cx.fillRect(w.x, w.y, 4, 6);
+    }
+    // Spejling af himlen på jorden
+    const g = cx.createLinearGradient(0, groundY, 0, H);
+    g.addColorStop(0, `rgba(${flashCol[0]},${flashCol[1]},${flashCol[2]},${0.05 + flash * 0.25})`); g.addColorStop(1, "rgba(0,0,0,0)");
+    cx.fillStyle = g; cx.fillRect(0, groundY, W, H - groundY);
+    for (const L of lights) { cx.fillStyle = `hsla(${L.hue},100%,80%,.9)`; cx.beginPath(); cx.arc(L.x, groundY, 4, 0, 6.283); cx.fill(); }
+  }
 
-    // Hvor tit der skydes op
-    const ms = target - Date.now();
-    let every;
-    if (document.body.classList.contains("party")) every = (t - partyStart) < 60000 ? 0.16 : 0.7;
-    else if (ms < 10000) every = 0.28;
-    else if (ms < 60000) every = 0.7;
-    else every = 1.6;
-    if (reduceMotion) every *= 3;
-    nextLaunch -= dt;
-    if (nextLaunch <= 0) { launch(); nextLaunch = every * (0.6 + Math.random() * 0.8); }
-
-    // Spor: fade forrige billede ud
-    ctx.globalCompositeOperation = "destination-out";
-    ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.fillRect(0, 0, W, H);
-    ctx.globalCompositeOperation = "lighter";
-
+  function drawFireworks(dt) {
+    fx.globalCompositeOperation = "destination-out";
+    fx.fillStyle = "rgba(0,0,0,0.2)"; fx.fillRect(0, 0, W, H);
+    fx.globalCompositeOperation = "lighter";
     for (let i = rockets.length - 1; i >= 0; i--) {
       const r = rockets[i];
-      r.vy += 380 * dt; r.x += r.vx * dt; r.y += r.vy * dt;
-      ctx.fillStyle = `rgba(255,230,180,0.9)`;
-      ctx.beginPath(); ctx.arc(r.x, r.y, 2, 0, Math.PI * 2); ctx.fill();
-      if (r.y <= r.ty || r.vy >= -20) { explode(r); rockets.splice(i, 1); }
+      r.vy += 520 * dt; r.x += r.vx * dt; r.y += r.vy * dt;
+      fx.drawImage(sprites.gold, r.x - 6, r.y - 6, 12, 12);
+      if (Math.random() < 0.8) spark(r.x, r.y + 4, rand(-25, 25), rand(30, 90), "orange", { decay: 2.2, size: 1.6, grav: 40 });
+      if (r.y <= r.ty || r.vy >= -30) { explode(r); rockets.splice(i, 1); }
     }
     for (let i = sparks.length - 1; i >= 0; i--) {
       const s = sparks[i];
-      s.vx *= 1 - 1.6 * dt; s.vy = s.vy * (1 - 1.6 * dt) + 110 * dt;
-      s.x += s.vx * dt; s.y += s.vy * dt;
+      const dr = 1 - s.drag * dt;
+      s.vx *= dr; s.vy = s.vy * dr + s.grav * dt;
+      s.x += s.vx * dt; s.y += s.vy * dt; s.t += dt;
       s.life -= s.decay * dt;
-      if (s.life <= 0) { sparks.splice(i, 1); continue; }
-      const a = s.glitter ? s.life * (Math.random() < 0.5 ? 1 : 0.2) : s.life;
-      ctx.fillStyle = `rgba(${s.col[0]},${s.col[1]},${s.col[2]},${a})`;
-      ctx.beginPath(); ctx.arc(s.x, s.y, 1.8 * Math.max(0.4, s.life) + 0.4, 0, Math.PI * 2); ctx.fill();
+      if (s.split && s.t > s.split) {   // crossette deler sig i fire
+        s.split = 0; s.life = 0;
+        for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + rand(-.2, .2), v = 140; spark(s.x, s.y, Math.cos(a) * v + s.vx * .3, Math.sin(a) * v + s.vy * .3, s.col, { trail: .5, decay: .7, size: 2.6 }); }
+      }
+      if (s.life <= 0 || s.y > H + 20) { sparks.splice(i, 1); continue; }
+      if (s.trail && Math.random() < s.trail * 0.5 && sparks.length < MAX_SPARKS) sparks.push({ x: s.x, y: s.y, vx: rand(-10, 10), vy: rand(-10, 10), col: s.col === "gold" ? "orange" : s.col, life: 0.5, decay: 1.6, size: 1.6, drag: 3, grav: 60, trail: 0, strobe: false, split: 0, t: 0 });
+      let a = Math.min(1, s.life * 1.4);
+      if (s.strobe) a *= (Math.sin(s.t * 40 + i) > 0.2 ? 1 : 0.08);
+      if (a <= 0.02) continue;
+      fx.globalAlpha = a;
+      const sz = s.size * (0.6 + 0.6 * s.life) * 2.2;
+      fx.drawImage(sprites[s.col], s.x - sz, s.y - sz, sz * 2, sz * 2);
     }
-    ctx.globalCompositeOperation = "source-over";
+    fx.globalAlpha = 1;
+    fx.globalCompositeOperation = "source-over";
+  }
+
+  function drawTop(dt) {
+    tx.clearRect(0, 0, W, H);
+    // Champagnebobler
+    const want = partyStart ? 60 : 22;
+    if (bubbles.length < want * quality && Math.random() < 0.3) bubbles.push({ x: rand(0, W), y: H + 10, r: rand(2, 7), vy: rand(40, 110), wob: rand(0, 6.3) });
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i]; b.y -= b.vy * dt; b.wob += dt * 3;
+      const bx = b.x + Math.sin(b.wob) * 8;
+      if (b.y < -10) { bubbles.splice(i, 1); continue; }
+      const fade = Math.min(1, (b.y / H) * 1.6);
+      tx.strokeStyle = `rgba(255,236,180,${0.45 * fade})`; tx.lineWidth = 1.2;
+      tx.beginPath(); tx.arc(bx, b.y, b.r, 0, 6.283); tx.stroke();
+      tx.fillStyle = `rgba(255,255,255,${0.5 * fade})`; tx.fillRect(bx - b.r * 0.4, b.y - b.r * 0.5, 1.6, 1.6);
+    }
+    // Konfetti
+    if (!partyStart && confetti.length < 25 * quality && Math.random() < 0.05) confettiRain(1);
+    for (let i = confetti.length - 1; i >= 0; i--) {
+      const c = confetti[i];
+      c.vx *= 1 - 1.8 * dt; c.vy = c.vy * (1 - 1.8 * dt) + 260 * dt;
+      if (c.vy > 170) c.vy = 170;
+      c.x += (c.vx + Math.sin(c.flip) * 30) * dt; c.y += c.vy * dt; c.rot += c.vr * dt; c.flip += c.vf * dt; c.life -= dt;
+      if (c.life <= 0 || c.y > H + 30) { confetti.splice(i, 1); continue; }
+      tx.save(); tx.translate(c.x, c.y); tx.rotate(c.rot); tx.scale(1, Math.cos(c.flip));
+      tx.fillStyle = c.col; tx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h); tx.restore();
+    }
+    // "2027" samles af gnister, funkler og eksploderer
+    if (formStart !== null && formers.length) {
+      const ft = (performance.now() - formStart) / 1000;
+      if (ft > 0.8 && ft < 5.4) { const v = Math.min(1, (ft - 0.8) / 0.6) * Math.min(1, (5.4 - ft) / 0.3); tx.fillStyle = `rgba(5,8,25,${0.45 * v})`; tx.fillRect(0, 0, W, H); }
+      tx.globalCompositeOperation = "lighter";
+      for (const p of formers) {
+        if (ft < 5.2) {
+          const u = Math.max(0, Math.min(1, (ft - p.delay) / 1.6)), e = 1 - Math.pow(1 - u, 4);
+          p.x = p.sx + (p.tx - p.sx) * e + (u < 1 ? Math.sin(u * 9 + p.tx) * 30 * (1 - u) : 0);
+          p.y = p.sy + (p.ty - p.sy) * e;
+          if (u <= 0) continue;
+          const tw = u >= 1 ? 0.6 + 0.4 * Math.sin(ft * 12 + p.tx * 0.1) : 1;
+          const sz = (u >= 1 ? 7 : 4.5) * tw * Math.max(1, W / 1400);
+          tx.globalAlpha = 1;
+          tx.drawImage(sprites[p.col], p.x - sz, p.y - sz, sz * 2, sz * 2);
+        } else {
+          if (!p.burst) { p.burst = true; const a = Math.atan2(p.y - H * 0.42, p.x - W / 2) + rand(-.4, .4), v = rand(150, 550); p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v - 100; }
+          p.vx *= 1 - 1.2 * dt; p.vy = p.vy * (1 - 1.2 * dt) + 160 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 0.6;
+          if (p.life <= 0) continue;
+          tx.globalAlpha = p.life;
+          tx.drawImage(sprites[p.col], p.x - 4, p.y - 4, 8, 8);
+        }
+      }
+      if (ft > 5.2 && !formBoomed) { formBoomed = true; flash = 1; flashCol = PALETTE.gold; boom(); shake(); }
+      if (ft > 7.5) { formers.length = 0; formStart = null; }
+      tx.globalAlpha = 1; tx.globalCompositeOperation = "source-over";
+    }
+  }
+
+  function loop(t) {
+    const rawDt = (t - lastT) / 1000, dt = Math.min(0.05, rawDt); lastT = t;
+    // Automatisk kvalitet: hold billedet flydende på svagere maskiner
+    frameAvg = frameAvg * 0.95 + rawDt * 1000 * 0.05;
+    if (frameAvg > 30 && quality > 0.4) quality -= 0.01; else if (frameAvg < 20 && quality < 1) quality += 0.002;
+
+    const ms = target - Date.now();
+    let every;
+    if (partyStart) { const pt = (t - partyStart) / 1000; every = pt < 25 ? 0.09 : pt < 120 ? 0.22 : 0.6; }
+    else if (ms < 10000) every = 0.3;
+    else if (ms < 60000) every = 0.45;
+    else if (ms < 600000) every = 0.8;
+    else every = 1.25;
+    every /= Math.max(0.5, quality);
+    if (reduceMotion) every *= 3;
+    const formingNow = formStart !== null && (performance.now() - formStart) / 1000 > 1 && (performance.now() - formStart) / 1000 < 5.2;
+    nextLaunch -= dt;
+    if (nextLaunch <= 0 && !formingNow) { launch(); nextLaunch = every * rand(0.5, 1.4); }
+    flash = Math.max(0, flash - dt * 2.2);
+
+    drawSky(t, dt);
+    drawFireworks(dt);
+    drawCity();
+    drawTop(dt);
     requestAnimationFrame(loop);
   }
 
-  // ---------- Lyd (slås til med knappen) ----------
-  let audio = null, soundOn = false;
+  // =====================================================================
+  // Interaktion: tryk = fyrværkeri, mellemrum = salve, F = fuld skærm, M = lyd
+  // =====================================================================
+  addEventListener("pointerdown", e => {
+    if (e.target.closest(".tools")) return;
+    launch({ x: e.clientX, ty: Math.min(e.clientY, H * 0.75), size: rand(1.1, 1.4) });
+  });
+  addEventListener("keydown", e => {
+    if (e.key === " ") { e.preventDefault(); salvo(6, 100); confettiBurst(W / 2, H, 80, -Math.PI / 2); }
+    if (e.key === "f" || e.key === "F") toggleFS();
+    if (e.key === "m" || e.key === "M") $("soundBtn").click();
+  });
+  // Skjul musemarkør og knapper når ingen rører noget (rart på projektor)
+  let idleTimer;
+  function wake() { document.body.classList.remove("idle"); clearTimeout(idleTimer); idleTimer = setTimeout(() => document.body.classList.add("idle"), 3000); }
+  ["pointermove", "pointerdown", "keydown"].forEach(ev => addEventListener(ev, wake, { passive: true }));
+  wake();
+
+  // =====================================================================
+  // Lyd (slås til med 🔊 eller M)
+  // =====================================================================
+  let audio = null, soundOn = false, soundBudget = 0;
   $("soundBtn").addEventListener("click", () => {
     soundOn = !soundOn;
     $("soundBtn").setAttribute("aria-pressed", soundOn);
     $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
-    if (soundOn) {
-      try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) { audio = null; }
-    }
+    if (soundOn) { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) { audio = null; } }
   });
-  function tone(freq, dur, vol, type = "sine", when = 0) {
+  setInterval(() => (soundBudget = 0), 250);
+  function ok() { return soundOn && audio && soundBudget++ < 4; }
+  function tone(freq, dur, vol, type = "sine", when = 0, freqEnd) {
     if (!soundOn || !audio) return;
     const t0 = audio.currentTime + when, o = audio.createOscillator(), g = audio.createGain();
-    o.type = type; o.frequency.value = freq;
+    o.type = type; o.frequency.setValueAtTime(freq, t0); if (freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, t0 + dur);
     g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + dur + 0.05);
   }
@@ -320,21 +711,24 @@
     src.buffer = b; f.type = "lowpass"; f.frequency.value = freq; g.gain.value = vol;
     src.connect(f).connect(g).connect(audio.destination); src.start(t0);
   }
-  function beep(n) { tone(n <= 3 ? 1046 : 880, 0.18, 0.25, "triangle"); }
-  function pop() { noise(0.35, 0.18, 900 + Math.random() * 1200); }
-  function boom() {
-    tone(80, 1.2, 0.6, "sine"); noise(1.4, 0.6, 500);
-    [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.6, 0.15, "triangle", 0.15 + i * 0.12));
-  }
+  function whistle() { if (ok() && Math.random() < 0.5) tone(rand(700, 1000), rand(0.8, 1.2), 0.025, "sine", 0, rand(1800, 2600)); }
+  function bang(s) { if (ok()) { noise(0.5 + s * 0.3, 0.25 * s, rand(600, 1500)); tone(rand(60, 90), 0.4, 0.2 * s, "sine", 0, 40); } }
+  function beep(n) { tone(n <= 3 ? 1046 : 880, 0.2, 0.3, "triangle"); }
+  function boom() { tone(70, 1.6, 0.7, "sine", 0, 35); noise(2, 0.7, 450); [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.7, 0.16, "triangle", 0.15 + i * 0.11)); }
+  function fanfare() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.35, 0.12, "square", i * 0.12)); }
 
-  // ---------- Fuld skærm + skærm tændt ----------
+  // =====================================================================
+  // Fuld skærm + skærm tændt
+  // =====================================================================
   const fsOK = document.fullscreenEnabled || document.webkitFullscreenEnabled;
   if (!fsOK) $("fsBtn").hidden = true;
-  $("fsBtn").addEventListener("click", () => {
+  function toggleFS() {
+    if (!fsOK) return;
     const el = document.documentElement;
     if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     else (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
-  });
+  }
+  $("fsBtn").addEventListener("click", toggleFS);
   let lock = null;
   async function keepAwake() {
     if (!("wakeLock" in navigator) || lock || document.visibilityState !== "visible") return;
@@ -344,6 +738,7 @@
   document.addEventListener("pointerdown", keepAwake, { passive: true });
   keepAwake();
 
+  confettiRain(15);
   requestAnimationFrame(tick);
   requestAnimationFrame(loop);
 })();
