@@ -148,6 +148,19 @@
     @media (prefers-reduced-motion: reduce) {
       h1, .big, .unit, .year { animation: none; }
     }
+
+    /* Let udgave til svage maskiner (fx Chrome direkte på en projektor):
+       ingen slør, skygge-filtre eller glidende gradienter – de er dyre at tegne */
+    body.lite .unit { backdrop-filter: none; -webkit-backdrop-filter: none; animation: none; background: rgba(20, 24, 60, .75); box-shadow: none; }
+    body.lite h1, body.lite .big { animation: none; filter: none; background-position: 30% 0; }
+    body.lite .num { text-shadow: none; }
+    body.lite .num.tick { animation: none; }
+    body.lite #final span { filter: none; background: none; color: var(--gold); -webkit-background-clip: border-box; background-clip: border-box; }
+    body.lite #final i { display: none; }
+    body.lite .year { animation: none; text-shadow: 0 0 24px rgba(255, 211, 110, .8); }
+    body.lite .tools button { backdrop-filter: none; -webkit-backdrop-filter: none; }
+    body.lite #banner { text-shadow: 0 4px 0 #8a1050; }
+    body.lite .shake #stage, body.lite.shake canvas, body.lite.shake #stage { animation: none; }
   </style>
 </head>
 <body>
@@ -196,6 +209,11 @@
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const urlParams = new URLSearchParams(location.search);
+  // ?lite = let udgave med det samme, ?fuld = altid fuld udgave. Ellers slås let til automatisk, hvis siden hakker.
+  let LITE = urlParams.has("lite");
+  const FORCE_FULL = urlParams.has("fuld");
+  if (LITE) document.body.classList.add("lite");
 
   // =====================================================================
   // Tid  (?test=20 => nytår om 20 sekunder)
@@ -220,12 +238,13 @@
   const fw = $("fw"), fx = fw.getContext("2d");
   const city = $("city"), cx = city.getContext("2d");
   const top = $("fx"), tx = top.getContext("2d");
-  let W, H, DPR, groundY;
+  let W, H, DPR, groundY, staticDirty = true;
   let stars = [], buildings = [], lights = [];
 
   function resize() {
     W = innerWidth; H = innerHeight;
-    DPR = Math.min(window.devicePixelRatio || 1, W > 1400 ? 1 : 1.5);
+    DPR = LITE ? 0.5 : Math.min(window.devicePixelRatio || 1, W > 1400 ? 1 : 1.5);   // let: tegn i halv opløsning
+    staticDirty = true;
     for (const [c, x] of [[sky, sx], [fw, fx], [city, cx], [top, tx]]) {
       c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); x.setTransform(DPR, 0, 0, DPR, 0, 0);
     }
@@ -270,8 +289,8 @@
   // Fyrværkeri
   // =====================================================================
   const rockets = [], sparks = [];
-  let quality = 1;                 // sænkes automatisk hvis maskinen har svært ved det
-  const MAX_SPARKS = 6000;
+  let quality = LITE ? 0.35 : 1;   // sænkes automatisk hvis maskinen har svært ved det
+  let MAX_SPARKS = LITE ? 1200 : 6000;
   let flash = 0, flashCol = [255, 220, 160];
 
   const SHELLS = ["peony", "chrysanthemum", "willow", "ring", "doubleRing", "heart", "palm", "crossette", "strobe", "kamuro", "peony", "chrysanthemum"];
@@ -394,7 +413,7 @@
     g.font = `${Math.round(h * 0.95)}px "Bebas Neue", Impact, sans-serif`;
     g.fillText(String(newYear), w / 2, h / 2);
     const data = g.getImageData(0, 0, w, h).data;
-    const step = Math.max(3, Math.round(w / 300 / Math.sqrt(quality)));
+    const step = LITE ? Math.max(8, Math.round(w / 120)) : Math.max(3, Math.round(w / 300 / Math.sqrt(quality)));
     const offX = (W - w) / 2, offY = H * 0.42 - h / 2;
     formers.length = 0;
     for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) if (data[(y * w + x) * 4 + 3] > 128)
@@ -472,7 +491,7 @@
     cannons(); setTimeout(cannons, 900); setTimeout(cannons, 2200);
     form2027();
     for (let i = 0; i < 14; i++) setTimeout(() => launch({ size: 1.4, shell: pick(["peony", "chrysanthemum", "strobe", "doubleRing", "kamuro"]) }), 200 + i * 70);
-    setTimeout(() => { document.body.classList.remove("forming"); confettiRain(250); }, 6200);
+    setTimeout(() => { document.body.classList.remove("forming"); confettiRain(Math.round(250 * quality)); }, 6200);
     try { navigator.vibrate && navigator.vibrate([300, 100, 300, 100, 600]); } catch (e) {}
   }
 
@@ -480,6 +499,23 @@
   // Tegnesløjfe
   // =====================================================================
   let lastT = performance.now(), nextLaunch = 0, nextShoot = 2, frameAvg = 16;
+
+  function drawStaticLite() {
+    // Let udgave: stjerner og by tegnes én gang, ikke 60 gange i sekundet
+    sx.clearRect(0, 0, W, H);
+    sx.fillStyle = "#fff";
+    for (const st of stars) { sx.globalAlpha = 0.3 + Math.random() * 0.6; sx.fillRect(st.x, st.y, st.r * 1.6, st.r * 1.6); }
+    sx.globalAlpha = 1;
+    cx.clearRect(0, 0, W, H);
+    cx.fillStyle = "rgb(16,16,34)";
+    for (const b of buildings) {
+      cx.fillRect(b.x, b.top, b.w, groundY - b.top + 2);
+      if (b.spire) { cx.beginPath(); cx.moveTo(b.x + b.w / 2 - 3, b.top); cx.lineTo(b.x + b.w / 2, b.top - b.h * 0.35); cx.lineTo(b.x + b.w / 2 + 3, b.top); cx.fill(); }
+    }
+    cx.fillRect(0, groundY, W, H - groundY);
+    for (const b of buildings) for (const w of b.windows) if (w.on) { cx.fillStyle = `hsla(${w.hue},90%,65%,.6)`; cx.fillRect(w.x, w.y, 4, 6); }
+    staticDirty = false;
+  }
 
   function drawSky(t, dt) {
     sx.clearRect(0, 0, W, H);
@@ -558,7 +594,7 @@
       const r = rockets[i];
       r.vy += 520 * dt; r.x += r.vx * dt; r.y += r.vy * dt;
       fx.drawImage(sprites.gold, r.x - 6, r.y - 6, 12, 12);
-      if (Math.random() < 0.8) spark(r.x, r.y + 4, rand(-25, 25), rand(30, 90), "orange", { decay: 2.2, size: 1.6, grav: 40 });
+      if (Math.random() < (LITE ? 0.2 : 0.8)) spark(r.x, r.y + 4, rand(-25, 25), rand(30, 90), "orange", { decay: 2.2, size: 1.6, grav: 40 });
       if (r.y <= r.ty || r.vy >= -30) { explode(r); rockets.splice(i, 1); }
     }
     for (let i = sparks.length - 1; i >= 0; i--) {
@@ -572,7 +608,7 @@
         for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + rand(-.2, .2), v = 140; spark(s.x, s.y, Math.cos(a) * v + s.vx * .3, Math.sin(a) * v + s.vy * .3, s.col, { trail: .5, decay: .7, size: 2.6 }); }
       }
       if (s.life <= 0 || s.y > H + 20) { sparks.splice(i, 1); continue; }
-      if (s.trail && Math.random() < s.trail * 0.5 && sparks.length < MAX_SPARKS) sparks.push({ x: s.x, y: s.y, vx: rand(-10, 10), vy: rand(-10, 10), col: s.col === "gold" ? "orange" : s.col, life: 0.5, decay: 1.6, size: 1.6, drag: 3, grav: 60, trail: 0, strobe: false, split: 0, t: 0 });
+      if (s.trail && !LITE && Math.random() < s.trail * 0.5 && sparks.length < MAX_SPARKS) sparks.push({ x: s.x, y: s.y, vx: rand(-10, 10), vy: rand(-10, 10), col: s.col === "gold" ? "orange" : s.col, life: 0.5, decay: 1.6, size: 1.6, drag: 3, grav: 60, trail: 0, strobe: false, split: 0, t: 0 });
       let a = Math.min(1, s.life * 1.4);
       if (s.strobe) a *= (Math.sin(s.t * 40 + i) > 0.2 ? 1 : 0.08);
       if (a <= 0.02) continue;
@@ -587,7 +623,7 @@
   function drawTop(dt) {
     tx.clearRect(0, 0, W, H);
     // Champagnebobler
-    const want = partyStart ? 60 : 22;
+    const want = LITE ? 0 : partyStart ? 60 : 22;
     if (bubbles.length < want * quality && Math.random() < 0.3) bubbles.push({ x: rand(0, W), y: H + 10, r: rand(2, 7), vy: rand(40, 110), wob: rand(0, 6.3) });
     for (let i = bubbles.length - 1; i >= 0; i--) {
       const b = bubbles[i]; b.y -= b.vy * dt; b.wob += dt * 3;
@@ -599,7 +635,7 @@
       tx.fillStyle = `rgba(255,255,255,${0.5 * fade})`; tx.fillRect(bx - b.r * 0.4, b.y - b.r * 0.5, 1.6, 1.6);
     }
     // Konfetti
-    if (!partyStart && confetti.length < 25 * quality && Math.random() < 0.05) confettiRain(1);
+    if (!partyStart && !LITE && confetti.length < 25 * quality && Math.random() < 0.05) confettiRain(1);
     for (let i = confetti.length - 1; i >= 0; i--) {
       const c = confetti[i];
       c.vx *= 1 - 1.8 * dt; c.vy = c.vy * (1 - 1.8 * dt) + 260 * dt;
@@ -638,11 +674,26 @@
     }
   }
 
+  let liteChecked = false;
+  const startT = performance.now();
+  function enableLite() {
+    if (LITE) return;
+    LITE = true; document.body.classList.add("lite");
+    quality = 0.35; MAX_SPARKS = 1200;
+    if (sparks.length > MAX_SPARKS) sparks.length = MAX_SPARKS;
+    bubbles.length = 0; if (confetti.length > 60) confetti.length = 60;
+    resize();
+  }
+
   function loop(t) {
+    // Let udgave: højst ca. 30 billeder i sekundet
+    if (LITE && t - lastT < 30) { requestAnimationFrame(loop); return; }
     const rawDt = (t - lastT) / 1000, dt = Math.min(0.05, rawDt); lastT = t;
+    // Efter 4 sekunder: hakker det (under ca. 40 billeder/sek), skift til let udgave
+    if (!liteChecked && t - startT > 4000) { liteChecked = true; if (!FORCE_FULL && frameAvg > 25) enableLite(); }
     // Automatisk kvalitet: hold billedet flydende på svagere maskiner
     frameAvg = frameAvg * 0.95 + rawDt * 1000 * 0.05;
-    if (frameAvg > 30 && quality > 0.4) quality -= 0.01; else if (frameAvg < 20 && quality < 1) quality += 0.002;
+    if (frameAvg > (LITE ? 45 : 30) && quality > 0.25) quality -= 0.01; else if (frameAvg < 20 && quality < (LITE ? 0.5 : 1)) quality += 0.002;
 
     const ms = target - Date.now();
     let every;
@@ -658,9 +709,10 @@
     if (nextLaunch <= 0 && !formingNow) { launch(); nextLaunch = every * rand(0.5, 1.4); }
     flash = Math.max(0, flash - dt * 2.2);
 
-    drawSky(t, dt);
+    if (LITE) { if (staticDirty) drawStaticLite(); }
+    else drawSky(t, dt);
     drawFireworks(dt);
-    drawCity();
+    if (!LITE) drawCity();
     drawTop(dt);
     requestAnimationFrame(loop);
   }
